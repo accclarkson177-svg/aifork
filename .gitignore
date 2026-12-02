@@ -5,6 +5,7 @@ node_modules/
 .output/
 .wxt/
 dist/
+local-extension/
 *.zip
 
 # Local env & OS

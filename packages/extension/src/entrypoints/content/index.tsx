@@ -6,6 +6,7 @@ import './style.css';
 export default defineContentScript({
   matches: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],
   cssInjectionMode: 'ui',
+  runAt: 'document_idle',
 
   async main(ctx) {
     const adapter = resolveSiteAdapter();
@@ -13,7 +14,8 @@ export default defineContentScript({
 
     const ui = await createShadowRootUi(ctx, {
       name: 'aifork-shadow-ui',
-      position: 'inline',
+      position: 'overlay',
+      zIndex: 2147483646,
       anchor: 'body',
       onMount(container) {
         const mountEl = document.createElement('div');
@@ -27,6 +29,6 @@ export default defineContentScript({
       }
     });
 
-    ui.mount();
+    ui.autoMount();
   }
 });

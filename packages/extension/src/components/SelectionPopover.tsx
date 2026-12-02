@@ -9,6 +9,8 @@ export interface SelectionDraft {
 
 interface SelectionPopoverProps {
   draft: SelectionDraft | null;
+  expanded: boolean;
+  onExpandChange: (expanded: boolean) => void;
   isStreaming: boolean;
   onClose: () => void;
   onSubmitNewBranch: (params: { messageId: string; quote: string; question: string }) => void;
@@ -18,16 +20,16 @@ const QUICK_PROMPTS = ['通俗解释一下', '推导过程是什么？', '举个
 
 export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
   draft,
+  expanded,
+  onExpandChange,
   isStreaming,
   onClose,
   onSubmitNewBranch
 }) => {
-  const [expanded, setExpanded] = useState(false);
   const [question, setQuestion] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setExpanded(false);
     setQuestion('');
   }, [draft?.messageId, draft?.quote]);
 
@@ -41,15 +43,19 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
 
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
-  const popWidth = expanded ? 340 : 148;
-  const left = Math.min(
-    Math.max(12, draft.rect.left + draft.rect.width / 2 - popWidth / 2),
-    viewportW - popWidth - 16
-  );
-  const placeBelow = draft.rect.top < 110 || (expanded && draft.rect.top < 190);
-  const top = placeBelow
-    ? Math.min(viewportH - 180, draft.rect.bottom + 10)
-    : Math.max(12, draft.rect.top - (expanded ? 156 : 44));
+  const popWidth = expanded ? 340 : 116;
+
+  // Place at bottom-left of selection: completely clear of ChatGPT's "Ask ChatGPT" (top-center)
+  // AND clear of third-party translation dots (bottom-right)
+  const preferredLeft = expanded
+    ? draft.rect.left + draft.rect.width / 2 - popWidth / 2
+    : draft.rect.left - 8;
+  const left = Math.min(Math.max(12, preferredLeft), viewportW - popWidth - 16);
+
+  const nearBottom = draft.rect.bottom > viewportH - (expanded ? 210 : 70);
+  const top = nearBottom
+    ? Math.max(12, draft.rect.top - (expanded ? 175 : 46))
+    : draft.rect.bottom + 8;
 
   const handleSubmit = (qText?: string) => {
     const finalQ = (qText ?? question).trim();
@@ -60,26 +66,31 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
       question: finalQ
     });
     setQuestion('');
-    setExpanded(false);
+    onExpandChange(false);
   };
 
   return (
     <div
-      style={{ position: 'fixed', top: `${top}px`, left: `${left}px`, zIndex: 2147483645 }}
+      style={{ position: 'fixed', top: `${top}px`, left: `${left}px`, zIndex: 2147483647 }}
       onMouseDown={(e) => e.stopPropagation()}
       onMouseUp={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
     >
       {!expanded ? (
         <button
           type="button"
-          onClick={() => setExpanded(true)}
-          className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-medium text-white shadow-xl ring-1 ring-emerald-500/50 transition hover:bg-slate-800 hover:ring-emerald-400"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={() => onExpandChange(true)}
+          className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xl ring-2 ring-slate-950 transition hover:bg-emerald-400"
         >
-          <GitBranchPlus className="h-3.5 w-3.5 text-emerald-400" />
+          <GitBranchPlus className="h-3.5 w-3.5 text-slate-950" />
           <span>划线追问</span>
         </button>
       ) : (
-        <div className="w-[340px] rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur-md">
+        <div className="w-[340px] rounded-2xl border border-emerald-500/50 bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur-md">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />

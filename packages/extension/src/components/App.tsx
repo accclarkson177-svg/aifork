@@ -41,8 +41,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   const [collapseInMain, setCollapseInMain] = useState(true);
   const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
   const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null);
+  const [popoverExpanded, setPopoverExpanded] = useState(false);
   const [graph, setGraph] = useState<ConversationGraph>(EMPTY_GRAPH);
   const [isStreaming, setIsStreaming] = useState(false);
+
+  const popoverExpandedRef = useRef<boolean>(false);
+  popoverExpandedRef.current = popoverExpanded;
 
   const activeBranchRef = useRef<string | null>(null);
   activeBranchRef.current = activeBranchId;
@@ -105,49 +109,76 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     syncBranchTurnFolding(graph, collapseInMain, openBranchInPanel);
   }, [adapter, graph, activeBranchId, collapseInMain, openBranchInPanel]);
 
-  // Listen to text selection in AI assistant messages & highlight clicks
+  // Listen to text selection in AI assistant messages (capture phase so host/other extensions cannot swallow it)
   useEffect(() => {
-    const handleMouseUp = () => {
-      window.setTimeout(() => {
-        const sel = window.getSelection();
-        if (!sel || sel.isCollapsed) {
-          setSelectionDraft(null);
-          return;
-        }
+    const evaluateSelection = () => {
+      // Do not wipe draft while user is typing in the expanded popover input
+      if (popoverExpandedRef.current) return;
 
-        const text = sel.toString().trim();
-        if (text.length < 2 || text.length > 600) {
-          setSelectionDraft(null);
-          return;
-        }
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setSelectionDraft(null);
+        return;
+      }
 
-        const turn = adapter.findMessageFromNode(sel.anchorNode);
-        if (!turn || turn.role !== 'assistant') {
-          setSelectionDraft(null);
-          return;
-        }
+      const text = sel.toString().trim();
+      if (text.length < 1 || text.length > 800) {
+        setSelectionDraft(null);
+        return;
+      }
 
-        const range = sel.getRangeAt(0);
-        const rect = range.getBoundingClientRect();
-        if (rect.width === 0 && rect.height === 0) {
-          setSelectionDraft(null);
-          return;
-        }
+      const range = sel.getRangeAt(0);
+      const turn =
+        adapter.findMessageFromNode(sel.anchorNode) ||
+        adapter.findMessageFromNode(sel.focusNode) ||
+        adapter.findMessageFromNode(range.commonAncestorContainer);
 
-        setSelectionDraft({
-          messageId: turn.id,
-          quote: text,
-          rect: {
-            top: rect.top,
-            left: rect.left,
-            bottom: rect.bottom,
-            width: rect.width
-          }
-        });
-      }, 20);
+      if (!turn || turn.role !== 'assistant') {
+        setSelectionDraft(null);
+        return;
+      }
+
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        setSelectionDraft(null);
+        return;
+      }
+
+      setPopoverExpanded(false);
+      setSelectionDraft({
+        messageId: turn.id,
+        quote: text,
+        rect: {
+          top: rect.top,
+          left: rect.left,
+          bottom: rect.bottom,
+          width: rect.width
+        }
+      });
+    };
+
+    let debounceTimer: number | null = null;
+    const scheduleSelectionCheck = () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        evaluateSelection();
+      }, 90);
     };
 
     const handleDocumentClick = (e: MouseEvent) => {
+      const composed = e.composedPath();
+      if (composed.some((n) => n instanceof HTMLElement && n.tagName === 'AIFORK-SHADOW-UI')) {
+        return;
+      }
+
+      if (popoverExpandedRef.current) {
+        setPopoverExpanded(false);
+        setSelectionDraft(null);
+      }
+
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed) return;
 
@@ -157,11 +188,16 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       }
     };
 
-    document.addEventListener('mouseup', handleMouseUp);
-    document.addEventListener('click', handleDocumentClick);
+    document.addEventListener('selectionchange', scheduleSelectionCheck);
+    document.addEventListener('mouseup', scheduleSelectionCheck, true);
+    document.addEventListener('keyup', scheduleSelectionCheck, true);
+    document.addEventListener('click', handleDocumentClick, true);
     return () => {
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('click', handleDocumentClick);
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      document.removeEventListener('selectionchange', scheduleSelectionCheck);
+      document.removeEventListener('mouseup', scheduleSelectionCheck, true);
+      document.removeEventListener('keyup', scheduleSelectionCheck, true);
+      document.removeEventListener('click', handleDocumentClick, true);
     };
   }, [adapter, openBranchInPanel]);
 
@@ -212,9 +248,17 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       {/* Selection Floating Popover */}
       <SelectionPopover
         draft={selectionDraft}
+        expanded={popoverExpanded}
+        onExpandChange={setPopoverExpanded}
         isStreaming={isStreaming}
-        onClose={() => setSelectionDraft(null)}
-        onSubmitNewBranch={handleCreateBranch}
+        onClose={() => {
+          setPopoverExpanded(false);
+          setSelectionDraft(null);
+        }}
+        onSubmitNewBranch={(p) => {
+          setPopoverExpanded(false);
+          handleCreateBranch(p);
+        }}
       />
 
       {/* Floating Launcher Pill (Bottom-right offset so it never collides with Voyager's timeline) */}
@@ -228,6 +272,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         >
           <GitBranch className="h-4 w-4 text-emerald-400 transition group-hover:rotate-12" />
           <span>AIFork 导图</span>
+          <span className="text-[10px] text-emerald-400/80">v0.1.2</span>
           {branchCount > 0 && (
             <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
               {branchCount}

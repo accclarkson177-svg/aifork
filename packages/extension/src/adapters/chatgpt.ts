@@ -4,6 +4,37 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function extractTurnTextAndHtml(container: HTMLElement, role: 'user' | 'assistant'): {
+  text: string;
+  html: string;
+} {
+  if (role === 'assistant') {
+    const mdBlocks = Array.from(container.querySelectorAll<HTMLElement>('.markdown'));
+    if (mdBlocks.length > 0) {
+      return {
+        text: mdBlocks.map((b) => (b.innerText || b.textContent || '').trim()).filter(Boolean).join('\n\n'),
+        html: mdBlocks.map((b) => b.innerHTML).join('\n')
+      };
+    }
+  } else {
+    const userBubble =
+      container.querySelector<HTMLElement>('[data-message-author-role="user"] .whitespace-pre-wrap') ||
+      container.querySelector<HTMLElement>('.whitespace-pre-wrap') ||
+      container.querySelector<HTMLElement>('[data-message-author-role="user"]');
+    if (userBubble) {
+      return {
+        text: (userBubble.innerText || userBubble.textContent || '').trim(),
+        html: userBubble.innerHTML
+      };
+    }
+  }
+
+  return {
+    text: (container.innerText || container.textContent || '').trim(),
+    html: container.innerHTML
+  };
+}
+
 export const chatgptAdapter: SiteAdapter = {
   id: 'chatgpt',
   name: 'ChatGPT',
@@ -18,41 +49,79 @@ export const chatgptAdapter: SiteAdapter = {
   },
 
   getMessages(): MessageTurn[] {
+    // Primary strategy: iterate conversation-turn containers in DOM order
+    const turnContainers = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'article[data-testid^="conversation-turn-"], [data-testid^="conversation-turn-"], article[data-turn]'
+      )
+    );
+
+    if (turnContainers.length > 0) {
+      const turns: MessageTurn[] = [];
+
+      turnContainers.forEach((container, idx) => {
+        const dataTurn = container.getAttribute('data-turn');
+        const userRoleEl = container.querySelector<HTMLElement>('[data-message-author-role="user"]');
+        const assistantRoleEl = container.querySelector<HTMLElement>(
+          '[data-message-author-role="assistant"]'
+        );
+        const hasMarkdown = Boolean(container.querySelector('.markdown'));
+
+        let role: 'user' | 'assistant';
+        if (dataTurn === 'user' || (userRoleEl && !assistantRoleEl)) {
+          role = 'user';
+        } else if (dataTurn === 'assistant' || assistantRoleEl || hasMarkdown) {
+          role = 'assistant';
+        } else {
+          role = idx % 2 === 0 ? 'user' : 'assistant';
+        }
+
+        const roleEl = role === 'assistant' ? assistantRoleEl : userRoleEl;
+        const id =
+          roleEl?.getAttribute('data-message-id') ||
+          container.querySelector('[data-message-id]')?.getAttribute('data-message-id') ||
+          container.getAttribute('data-testid') ||
+          `turn-${idx}`;
+
+        const { text, html } = extractTurnTextAndHtml(container, role);
+
+        turns.push({
+          id,
+          role,
+          text,
+          html,
+          element: container,
+          turnContainer: container
+        });
+      });
+
+      return turns;
+    }
+
+    // Secondary strategy: [data-message-author-role] nodes directly
     const roleNodes = Array.from(
       document.querySelectorAll<HTMLElement>('[data-message-author-role]')
     );
-
-    const turns: MessageTurn[] = [];
+    const fallbackTurns: MessageTurn[] = [];
 
     roleNodes.forEach((node, idx) => {
       const roleAttr = node.getAttribute('data-message-author-role');
       if (roleAttr !== 'user' && roleAttr !== 'assistant') return;
-
+      const container = node.closest<HTMLElement>('article') || node;
       const id = node.getAttribute('data-message-id') || `turn-${idx}`;
-      const turnContainer =
-        node.closest<HTMLElement>('article[data-testid^="conversation-turn-"]') ||
-        node.closest<HTMLElement>('article') ||
-        node;
+      const { text, html } = extractTurnTextAndHtml(container, roleAttr);
 
-      const contentNode =
-        roleAttr === 'assistant'
-          ? node.querySelector<HTMLElement>('.markdown') || node
-          : node.querySelector<HTMLElement>('.whitespace-pre-wrap') || node;
-
-      const text = (contentNode.innerText || contentNode.textContent || '').trim();
-      const html = contentNode.innerHTML || '';
-
-      turns.push({
+      fallbackTurns.push({
         id,
         role: roleAttr,
         text,
         html,
-        element: contentNode,
-        turnContainer
+        element: container,
+        turnContainer: container
       });
     });
 
-    return turns;
+    return fallbackTurns;
   },
 
   findMessageFromNode(node: Node | null): MessageTurn | null {
@@ -60,15 +129,44 @@ export const chatgptAdapter: SiteAdapter = {
     const el = node instanceof HTMLElement ? node : node.parentElement;
     if (!el) return null;
 
-    const msgRoot = el.closest<HTMLElement>('[data-message-author-role="assistant"]');
-    if (!msgRoot) return null;
-
-    const msgId = msgRoot.getAttribute('data-message-id');
-    const all = this.getMessages();
-    if (msgId) {
-      return all.find((m) => m.id === msgId) || null;
+    // Ignore selections inside input composer, forms, navigation sidebars, or user's own bubble
+    if (
+      el.closest('#prompt-textarea, form, nav, header, [data-message-author-role="user"], [data-turn="user"]')
+    ) {
+      return null;
     }
-    return all.find((m) => m.element.contains(el) || msgRoot.contains(m.element)) || null;
+
+    const all = this.getMessages();
+    const matchedAssistant = all.find(
+      (m) => m.role === 'assistant' && (m.turnContainer.contains(el) || m.element.contains(el))
+    );
+    if (matchedAssistant) return matchedAssistant;
+
+    // Ultimate fallback: if selection is inside <main> or any .markdown block on ChatGPT,
+    // never fail silently — synthesize an assistant turn reference so the popover ALWAYS appears!
+    const fallbackContainer =
+      el.closest<HTMLElement>('article') ||
+      el.closest<HTMLElement>('.markdown') ||
+      el.closest<HTMLElement>('main');
+
+    if (fallbackContainer) {
+      const fallbackId =
+        fallbackContainer.querySelector('[data-message-id]')?.getAttribute('data-message-id') ||
+        fallbackContainer.getAttribute('data-testid') ||
+        all.filter((m) => m.role === 'assistant').pop()?.id ||
+        'assistant-latest';
+
+      return {
+        id: fallbackId,
+        role: 'assistant',
+        text: (fallbackContainer.innerText || '').trim(),
+        html: fallbackContainer.innerHTML,
+        element: fallbackContainer,
+        turnContainer: fallbackContainer
+      };
+    }
+
+    return null;
   },
 
   isStreaming(): boolean {
@@ -93,7 +191,6 @@ export const chatgptAdapter: SiteAdapter = {
       nativeSetter?.call(editor, prompt);
       editor.dispatchEvent(new Event('input', { bubbles: true }));
     } else {
-      // ProseMirror contenteditable div
       const selection = window.getSelection();
       if (selection) {
         const range = document.createRange();
@@ -138,7 +235,6 @@ export const chatgptAdapter: SiteAdapter = {
       }
     }
 
-    // Wait for send button to become enabled and click it
     for (let i = 0; i < 16; i++) {
       await sleep(50);
       const sendBtn = document.querySelector<HTMLButtonElement>(
@@ -150,7 +246,6 @@ export const chatgptAdapter: SiteAdapter = {
       }
     }
 
-    // Fallback: dispatch Enter keydown on editor
     editor.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'Enter',

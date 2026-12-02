@@ -1,0 +1,32 @@
+import ReactDOM from 'react-dom/client';
+import { resolveSiteAdapter } from '../../adapters';
+import { App } from '../../components/App';
+import './style.css';
+
+export default defineContentScript({
+  matches: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],
+  cssInjectionMode: 'ui',
+
+  async main(ctx) {
+    const adapter = resolveSiteAdapter();
+    if (!adapter) return;
+
+    const ui = await createShadowRootUi(ctx, {
+      name: 'aifork-shadow-ui',
+      position: 'inline',
+      anchor: 'body',
+      onMount(container) {
+        const mountEl = document.createElement('div');
+        container.appendChild(mountEl);
+        const root = ReactDOM.createRoot(mountEl);
+        root.render(<App adapter={adapter} />);
+        return root;
+      },
+      onRemove(root) {
+        root?.unmount();
+      }
+    });
+
+    ui.mount();
+  }
+});

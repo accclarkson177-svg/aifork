@@ -135,12 +135,23 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  handleSubmit();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onClose();
+                }
+              }}
               placeholder={isStreaming ? '请等待当前回答生成完毕…' : '输入针对划线内容的追问，回车发送…'}
               disabled={isStreaming}
               className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500"
             />
             <button
-              type="submit"
+              type="button"
+              onClick={() => handleSubmit()}
               disabled={!question.trim() || isStreaming}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
               title="发送追问"

@@ -10,9 +10,17 @@ import {
 } from 'lucide-react';
 import type { BranchThread, ConversationGraph } from '../core/tree';
 
+export interface PendingBranchSubmission {
+  branchId: string;
+  rootMessageId: string;
+  quote: string;
+  question: string;
+}
+
 interface ThreadViewProps {
   graph: ConversationGraph;
   activeBranchId: string | null;
+  pendingSubmission: PendingBranchSubmission | null;
   isStreaming: boolean;
   onSelectBranch: (branchId: string) => void;
   onJumpToMessage: (messageId: string) => void;
@@ -26,6 +34,7 @@ interface ThreadViewProps {
 export const ThreadView: React.FC<ThreadViewProps> = ({
   graph,
   activeBranchId,
+  pendingSubmission,
   isStreaming,
   onSelectBranch,
   onJumpToMessage,
@@ -37,7 +46,7 @@ export const ThreadView: React.FC<ThreadViewProps> = ({
   const currentThread =
     (activeBranchId ? graph.threadById[activeBranchId] : null) || threads[threads.length - 1] || null;
 
-  if (threads.length === 0) {
+  if (threads.length === 0 && !pendingSubmission) {
     return (
       <div className="flex h-full flex-col items-center justify-center px-6 text-center">
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30">
@@ -93,6 +102,37 @@ export const ThreadView: React.FC<ThreadViewProps> = ({
           );
         })}
       </div>
+
+      {/* Optimistic Pending State before ChatGPT mounts the new turn */}
+      {!currentThread && pendingSubmission && (
+        <div className="flex flex-1 flex-col">
+          <div className="border-b border-slate-800/80 bg-slate-900/60 px-3.5 py-2.5">
+            <span className="mb-1 flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+              <Quote className="h-3 w-3" />
+              划线锚点原文
+            </span>
+            <p className="line-clamp-2 text-xs leading-relaxed text-slate-200">
+              “{pendingSubmission.quote}”
+            </p>
+          </div>
+          <div className="flex-1 p-3.5">
+            <div className="rounded-xl border border-emerald-500/40 bg-slate-900/70 p-3 shadow-sm">
+              <div className="mb-2 flex items-start gap-2">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-300">
+                  Q1
+                </span>
+                <p className="text-xs font-semibold leading-relaxed text-slate-100">
+                  {pendingSubmission.question}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 border-t border-slate-800/80 pt-2 text-xs text-emerald-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>正在发送至当前 ChatGPT 原生模型…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Current Thread Content */}
       {currentThread && (
@@ -164,12 +204,20 @@ export const ThreadView: React.FC<ThreadViewProps> = ({
                 type="text"
                 value={followUpText}
                 onChange={(e) => setFollowUpText(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleFollowUp(e as unknown as React.FormEvent);
+                  }
+                }}
                 disabled={isStreaming}
                 placeholder={isStreaming ? '等待回答完成…' : '继续追问当前分支细节…'}
                 className="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500"
               />
               <button
-                type="submit"
+                type="button"
+                onClick={(e) => handleFollowUp(e as unknown as React.FormEvent)}
                 disabled={!followUpText.trim() || isStreaming}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
               >

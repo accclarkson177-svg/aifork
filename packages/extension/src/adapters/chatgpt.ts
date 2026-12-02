@@ -178,10 +178,23 @@ export const chatgptAdapter: SiteAdapter = {
   },
 
   async sendPrompt(prompt: string): Promise<boolean> {
-    const editor = document.querySelector<HTMLElement>('#prompt-textarea');
+    // Prefer visible ProseMirror contenteditable over any hidden fallback textarea
+    const editor =
+      document.querySelector<HTMLElement>('#prompt-textarea.ProseMirror[contenteditable="true"]') ||
+      document.querySelector<HTMLElement>('div.ProseMirror[contenteditable="true"]') ||
+      document.querySelector<HTMLElement>('#prompt-textarea[contenteditable="true"]') ||
+      document.querySelector<HTMLElement>('textarea#prompt-textarea') ||
+      document.querySelector<HTMLElement>('#prompt-textarea');
+
     if (!editor) return false;
 
+    // Release focus from Shadow DOM input first so host ProseMirror receives selection & execCommand
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== editor) {
+      document.activeElement.blur();
+    }
+    await sleep(25);
     editor.focus();
+    await sleep(15);
 
     if (editor instanceof HTMLTextAreaElement) {
       const nativeSetter = Object.getOwnPropertyDescriptor(
@@ -194,35 +207,56 @@ export const chatgptAdapter: SiteAdapter = {
       const selection = window.getSelection();
       if (selection) {
         const range = document.createRange();
-        range.selectNodeContents(editor);
+        const targetNode = editor.querySelector('p') || editor;
+        range.selectNodeContents(targetNode);
         selection.removeAllRanges();
         selection.addRange(range);
       }
 
+      // Method 1: Native execCommand('insertText') — updates ProseMirror internal state reliably
       let inserted = false;
       try {
-        const dt = new DataTransfer();
-        dt.setData('text/plain', prompt);
-        const pasteEvt = new ClipboardEvent('paste', {
-          bubbles: true,
-          cancelable: true,
-          clipboardData: dt
-        });
-        editor.dispatchEvent(pasteEvt);
-        await sleep(40);
-        if ((editor.innerText || '').trim().length >= Math.min(8, prompt.length)) {
-          inserted = true;
-        }
+        inserted = document.execCommand('insertText', false, prompt);
+        await sleep(35);
       } catch {
         inserted = false;
       }
 
-      if (!inserted) {
-        document.execCommand('insertText', false, prompt);
-        await sleep(30);
+      // Method 2: Synthetic beforeinput + paste fallback if editor is still empty
+      if (!inserted || (editor.innerText || '').trim().length < 3) {
+        try {
+          editor.dispatchEvent(
+            new InputEvent('beforeinput', {
+              bubbles: true,
+              cancelable: true,
+              inputType: 'insertText',
+              data: prompt
+            })
+          );
+          await sleep(30);
+        } catch {
+          // ignore
+        }
       }
 
-      if (!(editor.innerText || '').trim()) {
+      if ((editor.innerText || '').trim().length < 3) {
+        try {
+          const dt = new DataTransfer();
+          dt.setData('text/plain', prompt);
+          editor.dispatchEvent(
+            new ClipboardEvent('paste', {
+              bubbles: true,
+              cancelable: true,
+              clipboardData: dt
+            })
+          );
+          await sleep(35);
+        } catch {
+          // ignore
+        }
+      }
+
+      if ((editor.innerText || '').trim().length < 3) {
         editor.innerHTML = '';
         prompt.split('\n').forEach((line) => {
           const p = document.createElement('p');
@@ -235,14 +269,30 @@ export const chatgptAdapter: SiteAdapter = {
       }
     }
 
-    for (let i = 0; i < 16; i++) {
+    // Poll for enabled send button and trigger click
+    for (let i = 0; i < 20; i++) {
       await sleep(50);
       const sendBtn = document.querySelector<HTMLButtonElement>(
-        'button[data-testid="send-button"]:not([disabled]), button[aria-label="Send prompt"]:not([disabled]), button[aria-label="发送提示"]:not([disabled])'
+        [
+          'button[data-testid="send-button"]:not([disabled])',
+          'button[data-testid="composer-send-button"]:not([disabled])',
+          'form button[aria-label*="Send"]:not([disabled])',
+          'form button[aria-label*="发送"]:not([disabled])'
+        ].join(', ')
       );
       if (sendBtn) {
         sendBtn.click();
         return true;
+      }
+    }
+
+    const parentForm = editor.closest('form');
+    if (parentForm) {
+      try {
+        parentForm.requestSubmit();
+        return true;
+      } catch {
+        // fallback to Enter keydown
       }
     }
 

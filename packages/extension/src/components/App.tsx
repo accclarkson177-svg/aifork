@@ -20,7 +20,7 @@ import { buildBranchPrompt, generateBranchId } from '../core/protocol';
 import { buildConversationGraph, type BranchThread, type ConversationGraph } from '../core/tree';
 import { MindmapView } from './MindmapView';
 import { type SelectionDraft, SelectionPopover } from './SelectionPopover';
-import { ThreadView } from './ThreadView';
+import { type PendingBranchSubmission, ThreadView } from './ThreadView';
 
 interface AppProps {
   adapter: SiteAdapter;
@@ -40,6 +40,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   const [viewMode, setViewMode] = useState<'thread' | 'mindmap'>('thread');
   const [collapseInMain, setCollapseInMain] = useState(true);
   const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
+  const [pendingSubmission, setPendingSubmission] = useState<PendingBranchSubmission | null>(null);
   const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null);
   const [popoverExpanded, setPopoverExpanded] = useState(false);
   const [graph, setGraph] = useState<ConversationGraph>(EMPTY_GRAPH);
@@ -68,6 +69,9 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
     setGraph(nextGraph);
     setIsStreaming(streaming);
+    setPendingSubmission((prev) =>
+      prev && nextGraph.threadById[prev.branchId] ? null : prev
+    );
 
     syncQuoteHighlights(messages, nextGraph.threads, activeBranchRef.current);
     syncBranchTurnFolding(nextGraph, collapseRef.current, openBranchInPanel);
@@ -217,6 +221,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
     window.getSelection()?.removeAllRanges();
     setSelectionDraft(null);
+    setPendingSubmission({
+      branchId,
+      rootMessageId: params.messageId,
+      quote: params.quote,
+      question: params.question
+    });
     setActiveBranchId(branchId);
     setViewMode('thread');
     setPanelOpen(true);
@@ -272,7 +282,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         >
           <GitBranch className="h-4 w-4 text-emerald-400 transition group-hover:rotate-12" />
           <span>AIFork 导图</span>
-          <span className="text-[10px] text-emerald-400/80">v0.1.2</span>
+          <span className="text-[10px] text-emerald-400/80">v0.1.3</span>
           {branchCount > 0 && (
             <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
               {branchCount}
@@ -372,6 +382,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
               <ThreadView
                 graph={graph}
                 activeBranchId={activeBranchId}
+                pendingSubmission={pendingSubmission}
                 isStreaming={isStreaming}
                 onSelectBranch={(id) => setActiveBranchId(id)}
                 onJumpToMessage={(msgId) => adapter.scrollToMessage(msgId)}

@@ -69,13 +69,13 @@ function makeStyledEdge(source: string, target: string, isBranch = true): Edge {
     sourceHandle: 'right',
     targetHandle: 'left',
     style: {
-      stroke: isBranch ? '#10b981' : '#64748b',
-      strokeWidth: isBranch ? 2.2 : 1.6,
+      stroke: isBranch ? '#1d1d1f' : '#a1a1a6',
+      strokeWidth: isBranch ? 1.8 : 1.4,
       strokeDasharray: isBranch ? undefined : '5 4'
     },
     markerEnd: {
       type: MarkerType.ArrowClosed,
-      color: isBranch ? '#10b981' : '#64748b'
+      color: isBranch ? '#1d1d1f' : '#a1a1a6'
     }
   };
 }
@@ -647,8 +647,8 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       addEdge(
         {
           ...connection,
-          style: { stroke: '#10b981', strokeWidth: 2.2 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#10b981' }
+          style: { stroke: '#1d1d1f', strokeWidth: 1.8 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#1d1d1f' }
         },
         eds
       )
@@ -693,14 +693,14 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           type="button"
           onClick={() => setSplitOpen(true)}
           style={{ position: 'fixed', right: '20px', bottom: '88px', zIndex: 2147483640 }}
-          className="group flex items-center gap-2 rounded-full border border-emerald-500/45 bg-slate-900/95 px-4 py-2 text-xs font-semibold text-slate-100 shadow-2xl backdrop-blur-md transition hover:border-emerald-400 hover:bg-slate-800"
-          title="开启 MarginNote 式左右并排导图白板"
+          className="group flex items-center gap-2 rounded-full border border-black/10 bg-white/88 px-4 py-2 text-xs font-medium text-[#1d1d1f] shadow-[0_8px_28px_rgba(0,0,0,0.14)] ring-1 ring-white/70 backdrop-blur-2xl transition hover:bg-white"
+          title="开启左右并排思维白板"
         >
-          <GitBranch className="h-4 w-4 text-emerald-400 transition group-hover:rotate-12" />
-          <span>AIFork 分屏白板</span>
-          <span className="text-[10px] text-emerald-400/80">v0.2.1</span>
+          <GitBranch className="h-3.5 w-3.5 text-[#1d1d1f]" />
+          <span>AIFork 白板</span>
+          <span className="text-[10px] text-[#86868b]">v0.2.2</span>
           {cards.length > 0 && (
-            <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+            <span className="rounded-full bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {cards.length}
             </span>
           )}
@@ -718,25 +718,24 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
             width: `${panelWidthVw}vw`,
             zIndex: 2147483642
           }}
-          className="flex flex-col border-l border-slate-800 bg-slate-950 shadow-2xl"
+          className="flex flex-col border-l border-black/[0.08] bg-[#f5f5f7] text-[#1d1d1f] shadow-2xl"
         >
           {/* Draggable Split Divider Handle on Left Edge */}
           <div
             onMouseDown={startResizeSplit}
             title="左右拖动调节分屏宽度"
             style={{ position: 'absolute', top: 0, bottom: 0, left: '-4px', width: '8px', zIndex: 30 }}
-            className="cursor-col-resize transition hover:bg-emerald-500/50"
+            className="cursor-col-resize transition hover:bg-black/15"
           />
 
           {/* Top Canvas Toolbar */}
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-3.5 py-2.5 backdrop-blur-xl">
             <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400">
-                <GitBranch className="h-3.5 w-3.5" />
-              </div>
-              <span className="text-xs font-bold text-slate-100">AIFork 导图白板</span>
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-emerald-400">
-                v0.2.1
+              <span className="text-xs font-semibold tracking-tight text-[#1d1d1f]">
+                AIFork 白板
+              </span>
+              <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] text-[#6e6e73]">
+                v0.2.2
               </span>
             </div>
 
@@ -744,30 +743,30 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
               <button
                 type="button"
                 onClick={handleImportAllTurns}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-400/60 hover:text-sky-300"
+                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
                 title="把左侧对话的所有问答轮次一键导入白板"
               >
-                <Import className="h-3 w-3" />
+                <Import className="h-3 w-3 text-[#6e6e73]" />
                 <span>导入对话</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleAddNoteCard}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-violet-400/60 hover:text-violet-300"
+                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
                 title="新建一张空白思考便签卡片"
               >
-                <StickyNote className="h-3 w-3" />
+                <StickyNote className="h-3 w-3 text-[#6e6e73]" />
                 <span>+ 便签</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCards((prev) => autoArrangeCards(prev, edgesRef.current))}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-emerald-400/60 hover:text-emerald-300"
+                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
                 title="一键整理成树状思维导图排版"
               >
-                <LayoutGrid className="h-3 w-3" />
+                <LayoutGrid className="h-3 w-3 text-[#6e6e73]" />
                 <span>自动排版</span>
               </button>
 
@@ -775,10 +774,10 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
                 type="button"
                 onClick={() => exportToObsidianCanvas(cards, edges, convId)}
                 disabled={cards.length === 0}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-300 disabled:opacity-40"
+                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04] disabled:opacity-40"
                 title="导出为 Obsidian 原生支持的 .canvas 白板文件"
               >
-                <Download className="h-3 w-3" />
+                <Download className="h-3 w-3 text-[#6e6e73]" />
                 <span>.canvas</span>
               </button>
 
@@ -792,7 +791,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
                       setActiveCardId(null);
                     }
                   }}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-950/60 hover:text-rose-400"
+                  className="rounded-full p-1.5 text-[#86868b] hover:bg-red-500/10 hover:text-red-600"
                   title="清空当前白板"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -802,7 +801,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
               <button
                 type="button"
                 onClick={() => setSplitOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                className="rounded-full p-1.5 text-[#86868b] hover:bg-black/[0.06] hover:text-[#1d1d1f]"
                 title="关闭分屏（恢复 ChatGPT 全屏）"
               >
                 <X className="h-4 w-4" />
@@ -811,31 +810,25 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           </header>
 
           {/* Main Infinite Canvas Area */}
-          <div className="relative min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1 bg-[#f5f5f7]">
             {cards.length === 0 ? (
               <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
-                <div className="pointer-events-auto max-w-sm rounded-2xl border border-slate-800 bg-slate-900/85 p-6 shadow-xl backdrop-blur">
-                  <h3 className="mb-2 text-sm font-bold text-emerald-400">
-                    🌿 MarginNote + Obsidian 分屏导图白板
+                <div className="pointer-events-auto max-w-sm rounded-[26px] border border-black/[0.06] bg-white/88 p-7 shadow-[0_12px_36px_rgba(0,0,0,0.06)] backdrop-blur-2xl">
+                  <h3 className="mb-2 text-sm font-semibold tracking-tight text-[#1d1d1f]">
+                    并排思维白板
                   </h3>
-                  <ul className="mb-4 space-y-1.5 text-left text-xs leading-relaxed text-slate-300">
-                    <li>
-                      1. <strong>左屏划词</strong>：选中任意句子 → 点「📌 摘录成卡」或「🌿 划线追问」自动分叉连线！
-                    </li>
-                    <li>
-                      2. <strong>一键导入</strong>：点击上方「导入对话」把整场问答生成卡片链。
-                    </li>
-                    <li>
-                      3. <strong>自由拼图</strong>：随意拖拽卡片位置、从卡片边缘圆点拉线连接、双击卡片写笔记！
-                    </li>
+                  <ul className="mb-5 space-y-1.5 text-left text-xs leading-relaxed text-[#6e6e73]">
+                    <li>1. 左屏划选词句，选择「摘录成卡」或「划线追问」。</li>
+                    <li>2. 点击上方「导入对话」，将现有问答转为卡片链。</li>
+                    <li>3. 任意拖拽摆放、拖动卡片边缘圆点自由连线。</li>
                   </ul>
                   <button
                     type="button"
                     onClick={handleImportAllTurns}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#333336]"
                   >
                     <Import className="h-3.5 w-3.5" />
-                    <span>立即导入左侧现有对话</span>
+                    <span>导入左侧现有对话</span>
                   </button>
                 </div>
               </div>
@@ -859,27 +852,27 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
               deleteKeyCode={['Backspace', 'Delete']}
               proOptions={{ hideAttribution: true }}
             >
-              <Background color="#1e293b" gap={20} />
+              <Background color="#d2d2d7" gap={20} />
               <MiniMap
                 pannable
                 zoomable
                 nodeColor={(n) => {
                   const c = (n.data as CanvasCardNodeData | undefined)?.card?.color;
-                  if (c === 'sky') return '#38bdf8';
-                  if (c === 'amber') return '#fbbf24';
-                  if (c === 'violet') return '#a78bfa';
-                  return '#34d399';
+                  if (c === 'sky') return '#0071e3';
+                  if (c === 'amber') return '#d97706';
+                  if (c === 'violet') return '#4f46e5';
+                  return '#1d1d1f';
                 }}
-                className="!rounded-xl !border !border-slate-800 !bg-slate-900/90"
+                className="!rounded-2xl !border !border-black/[0.08] !bg-white/90"
               />
-              <Controls className="!border-slate-700 !bg-slate-900 !fill-slate-200 [&>button]:!border-slate-700 [&>button]:!bg-slate-900 [&>button:hover]:!bg-slate-800" />
+              <Controls className="!rounded-2xl !border-black/[0.08] !bg-white/90 !shadow-sm [&>button]:!border-black/[0.06] [&>button]:!bg-transparent [&>button]:!fill-[#1d1d1f] [&>button:hover]:!bg-black/[0.04]" />
             </ReactFlow>
           </div>
 
           {/* Bottom Helper Status Bar */}
-          <footer className="flex items-center justify-between border-t border-slate-800/90 bg-slate-900/80 px-3.5 py-1.5 text-[11px] text-slate-400">
-            <span>💡 拖中线调分屏宽度 · 拖卡片圆点自由连线 · 双击连线可删除</span>
-            <span>共 {cards.length} 张卡片 · 自动本地保存</span>
+          <footer className="flex items-center justify-between border-t border-black/[0.06] bg-white/85 px-3.5 py-1.5 text-[11px] text-[#86868b] backdrop-blur">
+            <span>拖中线调分屏宽度 · 拖卡片圆点自由连线 · 双击连线删除</span>
+            <span>{cards.length} 张卡片 · 已自动保存</span>
           </footer>
         </aside>
       )}

@@ -1,4 +1,31 @@
+@import 'glisse/styles.css';
 @import '@xyflow/react/dist/style.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue',
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background-color: #f5f5f7;
+    color: #1d1d1f;
+  }
+}
+
+/* Subtle ambient light mesh so Liquid Glass surfaces visibly refract & frost underlying light */
+.apple-ambient-stage {
+  background-color: #f5f5f7;
+  background-image:
+    radial-gradient(at 18% 12%, rgba(214, 228, 255, 0.65) 0px, transparent 52%),
+    radial-gradient(at 82% 18%, rgba(246, 228, 210, 0.55) 0px, transparent 50%),
+    radial-gradient(at 52% 78%, rgba(226, 232, 245, 0.7) 0px, transparent 58%);
+}
+
+.canvas-light-mesh {
+  background-color: #f8f8fa;
+  background-image:
+    radial-gradient(at 25% 25%, rgba(210, 226, 255, 0.55) 0px, transparent 55%),
+    radial-gradient(at 78% 72%, rgba(245, 226, 208, 0.5) 0px, transparent 55%);
+}

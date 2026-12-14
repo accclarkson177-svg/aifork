@@ -1,79 +1,75 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { CheckCircle2, Clock, ExternalLink, Sparkles } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { PLATFORM_ROADMAP } from '../../adapters';
 import './style.css';
 
 const PopupApp: React.FC = () => {
   return (
-    <div className="w-[320px] bg-slate-950 p-4 text-slate-100">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="w-[310px] bg-[#f5f5f7] p-4 text-[#1d1d1f]">
+      <div className="mb-3.5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <img src="/icon/48.png" alt="AIFork" className="h-8 w-8 rounded-lg shadow" />
+          <img
+            src="/icon/48.png"
+            alt="AIFork"
+            className="h-8 w-8 rounded-[9px] border border-black/[0.08] shadow-sm"
+          />
           <div>
-            <h1 className="text-sm font-bold">AIFork</h1>
-            <p className="text-[11px] text-slate-400">划线分支追问 & 导图白板</p>
+            <h1 className="text-sm font-semibold tracking-tight text-[#1d1d1f]">AIFork</h1>
+            <p className="text-[11px] text-[#6e6e73]">非线性对话与思维白板</p>
           </div>
         </div>
-        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-          v0.2.1
+        <span className="rounded-full bg-black/[0.06] px-2.5 py-0.5 text-[10px] font-medium text-[#6e6e73]">
+          v0.2.2
         </span>
       </div>
 
-      <div className="mb-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs leading-relaxed text-slate-300">
-        <div className="mb-1 flex items-center gap-1 font-semibold text-emerald-400">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>3 秒上手指南</span>
-        </div>
-        <ol className="list-inside list-decimal space-y-1 text-[11px] text-slate-400">
-          <li>打开 ChatGPT 任意对话，用鼠标划选 AI 回答中的词句</li>
-          <li>点击弹出的「划线追问」输入问题，自动复用当前原生模型</li>
-          <li>在右侧面板随时切换「子对话流」与「全局思维导图」</li>
+      <div className="mb-3.5 rounded-2xl border border-black/[0.06] bg-white p-3 text-xs leading-relaxed shadow-sm">
+        <div className="mb-1.5 font-semibold text-[#1d1d1f]">使用方式</div>
+        <ol className="list-inside list-decimal space-y-1 text-[11px] text-[#6e6e73]">
+          <li>在 ChatGPT 回答中划选任意词句</li>
+          <li>选择「摘录成卡」或「划线追问」开启右屏白板</li>
+          <li>自由拖拽卡片、连线推导或导出 .canvas</li>
         </ol>
       </div>
 
-      <div className="mb-3">
-        <div className="mb-1.5 text-[11px] font-semibold text-slate-400">平台适配进度</div>
-        <div className="space-y-1.5">
+      <div className="mb-3.5 rounded-2xl border border-black/[0.06] bg-white px-3 py-2 shadow-sm">
+        <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#86868b]">
+          平台进度
+        </div>
+        <div className="divide-y divide-black/[0.05]">
           {PLATFORM_ROADMAP.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between rounded-lg border border-slate-800/90 bg-slate-900/50 px-2.5 py-1.5 text-xs"
-            >
-              <span className="font-medium text-slate-200">{item.name}</span>
+            <div key={item.id} className="flex items-center justify-between py-1.5 text-xs">
+              <span className="font-medium text-[#1d1d1f]">{item.name}</span>
               {item.status === 'active' ? (
-                <span className="flex items-center gap-1 text-[11px] text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <span className="rounded-full bg-[#1d1d1f] px-2 py-0.5 text-[10px] font-medium text-white">
                   已支持
                 </span>
               ) : (
-                <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                  <Clock className="h-3 w-3" />
-                  规划中
-                </span>
+                <span className="text-[11px] text-[#86868b]">规划中</span>
               )}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-800 pt-2.5 text-[11px]">
+      <div className="flex items-center justify-between px-1 text-[11px] text-[#6e6e73]">
         <a
           href="https://chatgpt.com"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-1 font-medium text-emerald-400 hover:underline"
+          className="flex items-center gap-1 font-medium text-[#1d1d1f] hover:underline"
         >
-          <span>前往 ChatGPT 体验</span>
+          <span>打开 ChatGPT</span>
           <ExternalLink className="h-3 w-3" />
         </a>
         <a
           href="https://github.com/accclarkson177-svg/aifork"
           target="_blank"
           rel="noreferrer"
-          className="text-slate-400 hover:text-slate-200"
+          className="hover:text-[#1d1d1f]"
         >
-          GitHub 仓库
+          GitHub
         </a>
       </div>
     </div>

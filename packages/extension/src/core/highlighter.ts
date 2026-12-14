@@ -17,13 +17,13 @@ export function ensureHostStyles(): void {
   style.id = HOST_STYLE_ID;
   style.textContent = `
     ::highlight(aifork-quotes) {
-      background-color: rgba(16, 185, 129, 0.22);
-      text-decoration: underline wavy #10b981 1.5px;
+      background-color: rgba(0, 113, 227, 0.14);
+      text-decoration: underline solid rgba(0, 113, 227, 0.55) 1.5px;
       text-underline-offset: 4px;
     }
     ::highlight(aifork-active-quote) {
-      background-color: rgba(245, 158, 11, 0.32);
-      text-decoration: underline solid #f59e0b 2px;
+      background-color: rgba(0, 113, 227, 0.24);
+      text-decoration: underline solid #0071e3 2px;
       text-underline-offset: 4px;
     }
     html.aifork-split-active body {

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookmarkPlus, GitBranchPlus, Send, Sparkles, X } from 'lucide-react';
+import { ArrowUp, BookmarkPlus, GitBranchPlus, X } from 'lucide-react';
 
 export interface SelectionDraft {
   messageId: string;
@@ -45,7 +45,7 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
 
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
-  const popWidth = expanded ? 340 : 210;
+  const popWidth = expanded ? 336 : 204;
 
   const preferredLeft = expanded
     ? draft.rect.left + draft.rect.width / 2 - popWidth / 2
@@ -77,7 +77,7 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
       onClick={(e) => e.stopPropagation()}
     >
       {!expanded ? (
-        <div className="flex items-center gap-1 rounded-full border border-slate-700/90 bg-slate-900/95 p-1 shadow-2xl backdrop-blur-md">
+        <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/88 p-1 text-[#1d1d1f] shadow-[0_10px_32px_rgba(0,0,0,0.16)] ring-1 ring-white/60 backdrop-blur-2xl">
           <button
             type="button"
             onMouseDown={(e) => {
@@ -85,10 +85,10 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
               e.stopPropagation();
             }}
             onClick={() => onExcerptToCanvas({ messageId: draft.messageId, quote: draft.quote })}
-            className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/35"
-            title="像 MarginNote 一样直接摘录成右侧白板卡片（不发消息）"
+            className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#1d1d1f] transition hover:bg-black/[0.06]"
+            title="摘录成白板卡片（不发送消息）"
           >
-            <BookmarkPlus className="h-3.5 w-3.5" />
+            <BookmarkPlus className="h-3.5 w-3.5 text-[#6e6e73]" />
             <span>摘录成卡</span>
           </button>
 
@@ -99,41 +99,40 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
               e.stopPropagation();
             }}
             onClick={() => onExpandChange(true)}
-            className="flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
-            title="针对选中文字发起追问，并在白板自动生成分支节点"
+            className="flex items-center gap-1 rounded-full bg-[#1d1d1f] px-3 py-1 text-xs font-medium text-white transition hover:bg-[#333336]"
+            title="原位分叉追问"
           >
             <GitBranchPlus className="h-3.5 w-3.5" />
             <span>划线追问</span>
           </button>
         </div>
       ) : (
-        <div className="w-[340px] rounded-2xl border border-emerald-500/50 bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur-md">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span>划线分叉追问（自动同步至白板新节点）</span>
-            </div>
+        <div className="w-[336px] rounded-[22px] border border-black/10 bg-white/92 p-3.5 text-[#1d1d1f] shadow-[0_20px_50px_rgba(0,0,0,0.18)] ring-1 ring-white/70 backdrop-blur-2xl">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold tracking-tight text-[#1d1d1f]">
+              新建分叉追问
+            </span>
             <button
               type="button"
               onClick={onClose}
-              className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+              className="rounded-full p-1 text-[#86868b] hover:bg-black/[0.06] hover:text-[#1d1d1f]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="mb-2.5 line-clamp-2 rounded-lg border-l-2 border-emerald-500 bg-slate-800/80 px-2.5 py-1.5 text-[11px] text-slate-300">
+          <div className="mb-2.5 line-clamp-2 rounded-xl bg-black/[0.04] px-2.5 py-1.5 text-[11px] text-[#6e6e73]">
             “{draft.quote}”
           </div>
 
-          <div className="mb-2 flex flex-wrap gap-1.5">
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
             {QUICK_PROMPTS.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 disabled={isStreaming}
                 onClick={() => handleSubmit(preset)}
-                className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-[11px] text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300 disabled:opacity-40"
+                className="rounded-full border border-black/[0.08] bg-white/80 px-2.5 py-0.5 text-[11px] text-[#1d1d1f] transition hover:bg-black/[0.05] disabled:opacity-40"
               >
                 {preset}
               </button>
@@ -162,18 +161,18 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
                   onClose();
                 }
               }}
-              placeholder={isStreaming ? '请等待当前回答生成完毕…' : '输入针对划线内容的追问，回车发送…'}
+              placeholder={isStreaming ? '等待当前回答完成…' : '输入追问，回车发送…'}
               disabled={isStreaming}
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-500"
+              className="flex-1 rounded-full border border-black/10 bg-[#f5f5f7] px-3.5 py-1.5 text-xs text-[#1d1d1f] placeholder-[#86868b] outline-none focus:border-[#1d1d1f]/40 focus:bg-white"
             />
             <button
               type="button"
               onClick={() => handleSubmit()}
               disabled={!question.trim() || isStreaming}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-white transition hover:bg-[#333336] disabled:opacity-35"
               title="发送追问"
             >
-              <Send className="h-3.5 w-3.5" />
+              <ArrowUp className="h-3.5 w-3.5" />
             </button>
           </form>
         </div>

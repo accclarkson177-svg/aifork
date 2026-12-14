@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import {
+  ArrowUp,
   Check,
   ChevronDown,
   ChevronUp,
@@ -8,7 +9,6 @@ import {
   Loader2,
   LocateFixed,
   Pencil,
-  Send,
   Trash2
 } from 'lucide-react';
 import type { CanvasCard, CardColor } from '../core/canvas-store';
@@ -29,36 +29,36 @@ const COLOR_STYLES: Record<
   { border: string; activeRing: string; badgeBg: string; dot: string }
 > = {
   sky: {
-    border: 'border-sky-500/50 hover:border-sky-400',
-    activeRing: 'border-sky-400 ring-2 ring-sky-400/35',
-    badgeBg: 'bg-sky-500/20 text-sky-300',
-    dot: 'bg-sky-400'
+    border: 'border-black/[0.08] hover:border-black/20',
+    activeRing: 'border-[#0071e3]/50 ring-2 ring-[#0071e3]/15',
+    badgeBg: 'bg-[#0071e3]/10 text-[#0071e3]',
+    dot: 'bg-[#0071e3]'
   },
   emerald: {
-    border: 'border-emerald-500/55 hover:border-emerald-400',
-    activeRing: 'border-emerald-400 ring-2 ring-emerald-400/35',
-    badgeBg: 'bg-emerald-500/20 text-emerald-300',
-    dot: 'bg-emerald-400'
+    border: 'border-black/[0.08] hover:border-black/20',
+    activeRing: 'border-[#1d1d1f]/40 ring-2 ring-black/10',
+    badgeBg: 'bg-black/[0.06] text-[#1d1d1f]',
+    dot: 'bg-[#1d1d1f]'
   },
   amber: {
-    border: 'border-amber-500/55 hover:border-amber-400',
-    activeRing: 'border-amber-400 ring-2 ring-amber-400/35',
-    badgeBg: 'bg-amber-500/20 text-amber-300',
-    dot: 'bg-amber-400'
+    border: 'border-black/[0.08] hover:border-black/20',
+    activeRing: 'border-amber-500/50 ring-2 ring-amber-500/15',
+    badgeBg: 'bg-amber-500/12 text-amber-700',
+    dot: 'bg-amber-500'
   },
   violet: {
-    border: 'border-violet-500/55 hover:border-violet-400',
-    activeRing: 'border-violet-400 ring-2 ring-violet-400/35',
-    badgeBg: 'bg-violet-500/20 text-violet-300',
-    dot: 'bg-violet-400'
+    border: 'border-black/[0.08] hover:border-black/20',
+    activeRing: 'border-indigo-500/45 ring-2 ring-indigo-500/15',
+    badgeBg: 'bg-indigo-500/10 text-indigo-700',
+    dot: 'bg-indigo-500'
   }
 };
 
 const KIND_LABELS: Record<CanvasCard['kind'], string> = {
-  qa: '💬 对话轮次',
-  excerpt: '📌 划词摘录',
-  branch: '🌿 分叉追问',
-  note: '📝 思考便签'
+  qa: '对话轮次',
+  excerpt: '划词摘录',
+  branch: '分叉追问',
+  note: '思考便签'
 };
 
 export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ data }) => {
@@ -101,46 +101,45 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
   return (
     <div
       onClick={() => onSelect(card.id)}
-      className={`group relative w-[290px] rounded-2xl border bg-slate-900/95 p-3 text-left text-slate-100 shadow-2xl backdrop-blur-md transition ${
+      className={`group relative w-[290px] rounded-[22px] border bg-white/88 p-3.5 text-left text-[#1d1d1f] shadow-[0_10px_30px_rgba(0,0,0,0.06)] ring-1 ring-white/80 backdrop-blur-2xl transition ${
         isActive ? theme.activeRing : theme.border
       }`}
     >
-      {/* 4-Side Obsidian-style Connection Handles */}
+      {/* 4-Side Connection Handles */}
       <Handle
         id="left"
         type="target"
         position={Position.Left}
-        className="!h-3 !w-3 !border-2 !border-slate-900 !bg-emerald-400 transition group-hover:!scale-125"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] transition group-hover:!scale-125 group-hover:!bg-[#1d1d1f]"
       />
       <Handle
         id="top"
         type="target"
         position={Position.Top}
-        className="!h-2.5 !w-2.5 !border-2 !border-slate-900 !bg-slate-400 opacity-0 transition group-hover:opacity-100"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] opacity-0 transition group-hover:opacity-100"
       />
       <Handle
         id="right"
         type="source"
         position={Position.Right}
-        className="!h-3 !w-3 !border-2 !border-slate-900 !bg-emerald-400 transition group-hover:!scale-125"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] transition group-hover:!scale-125 group-hover:!bg-[#1d1d1f]"
       />
       <Handle
         id="bottom"
         type="source"
         position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !border-2 !border-slate-900 !bg-slate-400 opacity-0 transition group-hover:opacity-100"
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] opacity-0 transition group-hover:opacity-100"
       />
 
-      {/* Card Top Toolbar */}
+      {/* Card Header */}
       <div className="mb-2 flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5">
-          <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${theme.badgeBg}`}>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${theme.badgeBg}`}>
             {KIND_LABELS[card.kind]}
           </span>
 
-          {/* Color Switcher Dots on Hover */}
           <div className="nodrag hidden items-center gap-1 group-hover:flex">
-            {(['sky', 'emerald', 'amber', 'violet'] as CardColor[]).map((c) => (
+            {(['emerald', 'sky', 'amber', 'violet'] as CardColor[]).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -149,15 +148,15 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                   onUpdate(card.id, { color: c });
                 }}
                 className={`h-2.5 w-2.5 rounded-full ${COLOR_STYLES[c].dot} ${
-                  card.color === c ? 'ring-1 ring-white' : 'opacity-55 hover:opacity-100'
+                  card.color === c ? 'ring-1 ring-black/40' : 'opacity-45 hover:opacity-100'
                 }`}
-                title="切换卡片颜色"
+                title="切换标签色调"
               />
             ))}
           </div>
         </div>
 
-        <div className="nodrag flex items-center gap-0.5 opacity-75 transition group-hover:opacity-100">
+        <div className="nodrag flex items-center gap-0.5 opacity-65 transition group-hover:opacity-100">
           {card.sourceMessageId && (
             <button
               type="button"
@@ -165,8 +164,8 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                 e.stopPropagation();
                 onJumpToSource(card.sourceMessageId!);
               }}
-              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-emerald-300"
-              title="在左侧原文中定位"
+              className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
+              title="定位左侧原文"
             >
               <LocateFixed className="h-3 w-3" />
             </button>
@@ -180,8 +179,8 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
               setEditContent(card.content);
               setEditing((v) => !v);
             }}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-            title="编辑卡片内容"
+            className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
+            title="编辑卡片"
           >
             <Pencil className="h-3 w-3" />
           </button>
@@ -192,8 +191,8 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
               e.stopPropagation();
               onUpdate(card.id, { expanded: !isExpanded });
             }}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-            title={isExpanded ? '收起长文' : '展开全文'}
+            className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
+            title={isExpanded ? '收起' : '展开全文'}
           >
             {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </button>
@@ -204,7 +203,7 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
               e.stopPropagation();
               onDelete(card.id);
             }}
-            className="rounded p-1 text-slate-400 hover:bg-rose-950/70 hover:text-rose-400"
+            className="rounded-full p-1 text-[#6e6e73] hover:bg-red-500/10 hover:text-red-600"
             title="删除卡片"
           >
             <Trash2 className="h-3 w-3" />
@@ -212,14 +211,14 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
         </div>
       </div>
 
-      {/* Optional Highlight Quote Banner */}
+      {/* Quote Callout */}
       {card.quote && (
-        <div className="mb-2 line-clamp-2 rounded-lg border-l-2 border-amber-400 bg-slate-950/75 px-2 py-1 text-[11px] leading-snug text-amber-200/90">
+        <div className="mb-2 line-clamp-2 rounded-xl border-l-2 border-black/20 bg-black/[0.035] px-2.5 py-1 text-[11px] leading-snug text-[#6e6e73]">
           “{card.quote}”
         </div>
       )}
 
-      {/* Editable vs Read Mode */}
+      {/* Body */}
       {editing ? (
         <div
           className="nodrag space-y-2"
@@ -231,27 +230,27 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             placeholder="卡片标题…"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-100 outline-none focus:border-emerald-400"
+            className="w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-2.5 py-1 text-xs font-semibold text-[#1d1d1f] outline-none focus:bg-white"
           />
           <textarea
             rows={4}
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
             placeholder="输入笔记或总结…"
-            className="nowheel w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs leading-relaxed text-slate-200 outline-none focus:border-emerald-400"
+            className="nowheel w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-2.5 py-1.5 text-xs leading-relaxed text-[#1d1d1f] outline-none focus:bg-white"
           />
           <div className="flex justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-700"
+              className="rounded-full bg-black/[0.05] px-3 py-1 text-[11px] text-[#6e6e73] hover:bg-black/[0.09]"
             >
               取消
             </button>
             <button
               type="button"
               onClick={saveEdit}
-              className="flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
+              className="flex items-center gap-1 rounded-full bg-[#1d1d1f] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#333336]"
             >
               <Check className="h-3 w-3" />
               保存
@@ -268,18 +267,20 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
           }}
         >
           {card.title && (
-            <div className="mb-1.5 text-xs font-bold leading-snug text-slate-100">{card.title}</div>
+            <div className="mb-1.5 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">
+              {card.title}
+            </div>
           )}
 
           {card.status === 'streaming' && !card.content ? (
-            <div className="flex items-center gap-1.5 py-1 text-[11px] text-emerald-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>正在实时同步左侧 GPT 回答…</span>
+            <div className="flex items-center gap-1.5 py-1 text-[11px] text-[#6e6e73]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1d1d1f]" />
+              <span>正在实时同步左侧回答…</span>
             </div>
           ) : (
             card.content && (
               <div
-                className={`whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-slate-300 ${
+                className={`whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-[#6e6e73] ${
                   isExpanded
                     ? 'nodrag nowheel max-h-[280px] overflow-y-auto pr-1 select-text'
                     : 'line-clamp-4'
@@ -291,17 +292,17 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
           )}
 
           {card.status === 'streaming' && card.content && (
-            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-emerald-400">
+            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-[#6e6e73]">
               <Loader2 className="h-2.5 w-2.5 animate-spin" />
-              <span>流式接收中…</span>
+              <span>流式生成中…</span>
             </div>
           )}
         </div>
       )}
 
-      {/* Card Footer: Fork Follow-up right from this node */}
+      {/* Footer */}
       {!editing && (
-        <div className="nodrag mt-2.5 border-t border-slate-800/90 pt-2">
+        <div className="nodrag mt-2.5 border-t border-black/[0.06] pt-2">
           {!askingOpen ? (
             <div className="flex items-center justify-between">
               <button
@@ -310,12 +311,12 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                   e.stopPropagation();
                   setAskingOpen(true);
                 }}
-                className="flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/25"
+                className="flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] transition hover:bg-black/[0.09]"
               >
                 <GitBranchPlus className="h-3 w-3" />
                 <span>分叉追问</span>
               </button>
-              <span className="text-[10px] text-slate-500">双击编辑 · 拖边缘圆点连线</span>
+              <span className="text-[10px] text-[#86868b]">双击编辑 · 拖圆点连线</span>
             </div>
           ) : (
             <div
@@ -338,16 +339,16 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                 }}
                 autoFocus
                 disabled={isStreamingGlobal}
-                placeholder={isStreamingGlobal ? '等待左侧回答完毕…' : '输入子问题，回车长出分支卡…'}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-400"
+                placeholder={isStreamingGlobal ? '等待回答完成…' : '输入追问，回车分叉…'}
+                className="flex-1 rounded-full border border-black/10 bg-[#f5f5f7] px-3 py-1 text-[11px] text-[#1d1d1f] placeholder-[#86868b] outline-none focus:bg-white"
               />
               <button
                 type="button"
                 onClick={submitFork}
                 disabled={!askText.trim() || isStreamingGlobal}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-white hover:bg-[#333336] disabled:opacity-35"
               >
-                <Send className="h-3 w-3" />
+                <ArrowUp className="h-3 w-3" />
               </button>
             </div>
           )}

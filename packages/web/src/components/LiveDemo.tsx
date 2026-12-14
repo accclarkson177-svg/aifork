@@ -1,6 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  applyNodeChanges,
   Background,
+  BackgroundVariant,
+  ConnectionMode,
   Controls,
   Handle,
   MarkerType,
@@ -8,405 +11,398 @@ import {
   ReactFlow,
   type Edge,
   type Node,
+  type NodeChange,
   type NodeProps
 } from '@xyflow/react';
-import dagre from 'dagre';
-import { GitBranch, GitBranchPlus, MessageSquareText, Network, Send, Sparkles } from 'lucide-react';
+import { Button, Glass, Input, SegmentedControl } from 'glisse';
+import { ArrowUpRight, BookmarkPlus, GitBranchPlus, RotateCcw } from 'lucide-react';
 
-interface DemoBranchItem {
+interface DemoCardItem {
   id: string;
-  quote: string;
-  question: string;
-  answer: string;
-}
-
-interface DemoNodeData extends Record<string, unknown> {
-  badge: string;
+  tag: string;
+  quote?: string;
   title: string;
-  subtitle: string;
-  isBranch: boolean;
-  isActive: boolean;
-  onSelect: () => void;
+  body: string;
+  isMain?: boolean;
+  position: { x: number; y: number };
 }
 
-const DemoCardNode: React.FC<NodeProps<Node<DemoNodeData>>> = ({ data }) => (
-  <div
-    onClick={data.onSelect}
-    className={`w-[220px] cursor-pointer rounded-xl border p-2.5 text-left shadow-lg transition ${
-      data.isBranch
-        ? data.isActive
-          ? 'border-amber-400 bg-emerald-950 ring-2 ring-amber-400/30'
-          : 'border-emerald-500/60 bg-slate-900 hover:border-emerald-400'
-        : 'border-sky-500/50 bg-slate-900'
-    }`}
-  >
-    <Handle type="target" position={Position.Left} className="!h-2 !w-2 !bg-emerald-400" />
-    <div className="mb-1 flex items-center justify-between">
-      <span
-        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-          data.isBranch ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'
+interface GlassNodeData extends Record<string, unknown> {
+  item: DemoCardItem;
+  isActive: boolean;
+  onSelect: (id: string) => void;
+}
+
+const LiquidGlassFlowNode: React.FC<NodeProps<Node<GlassNodeData>>> = ({ data }) => {
+  const { item, isActive, onSelect } = data;
+
+  return (
+    <div onClick={() => onSelect(item.id)} className="cursor-grab active:cursor-grabbing">
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#1d1d1f]/60"
+      />
+      <Glass
+        variant="regular"
+        interactive
+        className={`w-[244px] rounded-[22px] p-3.5 text-left transition-shadow ${
+          isActive
+            ? 'ring-1 ring-[#1d1d1f]/25 shadow-[0_16px_38px_rgba(0,0,0,0.10)]'
+            : 'shadow-[0_8px_24px_rgba(0,0,0,0.06)]'
         }`}
       >
-        {data.badge}
-      </span>
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-medium tracking-tight text-[#6e6e73]">
+            {item.tag}
+          </span>
+        </div>
+
+        {item.quote && (
+          <div className="mb-1.5 line-clamp-1 border-l-2 border-[#1d1d1f]/25 pl-2 text-[11px] text-[#6e6e73]">
+            “{item.quote}”
+          </div>
+        )}
+
+        <div className="mb-1 line-clamp-2 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">
+          {item.title}
+        </div>
+        <div className="line-clamp-3 text-[11px] leading-relaxed text-[#6e6e73]">{item.body}</div>
+      </Glass>
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#1d1d1f]/60"
+      />
     </div>
-    <div className="mb-1 line-clamp-2 text-xs font-semibold text-slate-100">{data.title}</div>
-    <div className="line-clamp-2 text-[11px] text-slate-400">{data.subtitle}</div>
-    <Handle type="source" position={Position.Right} className="!h-2 !w-2 !bg-emerald-400" />
-  </div>
-);
+  );
+};
 
-const nodeTypes = { demoNode: DemoCardNode };
+const nodeTypes = { glassNode: LiquidGlassFlowNode };
 
-const INITIAL_BRANCHES: DemoBranchItem[] = [
+const INITIAL_CARDS: DemoCardItem[] = [
+  {
+    id: 'root',
+    tag: '主对话 #1',
+    title: '泰勒公式的本质与余项区分',
+    body: '用多项式在邻域逼近复杂光滑函数，通过高阶导数匹配局部曲率。',
+    isMain: true,
+    position: { x: 24, y: 118 }
+  },
   {
     id: 'b1',
+    tag: '分叉追问',
     quote: '拉格朗日中值定理',
-    question: '为什么这里要求闭区间连续、开区间可导？',
-    answer:
-      '闭区间连续保证函数在端点不会发生跳跃间断（满足极值定理前提）；开区间可导则允许端点处切线垂直（如半圆端点），条件更宽泛且足以通过罗尔定理推导出存在 ξ 使得 f′(ξ) = [f(b)-f(a)]/(b-a)。'
+    title: '为什么闭区间连续、开区间可导？',
+    body: '闭区间连续确保极值存在，开区间可导容许端点切线垂直，条件更普适。',
+    position: { x: 326, y: 26 }
   },
   {
     id: 'b2',
+    tag: '划词摘录',
     quote: '佩亚诺余项 o((x-x₀)ⁿ)',
-    question: '求极限时该用佩亚诺余项还是拉格朗日余项？',
-    answer:
-      '局部求极限（x → x₀）优先用佩亚诺余项，因为它只需局部 n 阶可导且高阶无穷小化简极快；而证明不等式或估计全局近似误差界时，必须用拉格朗日余项。'
+    title: '求极限优先选佩亚诺余项',
+    body: '局部定性高阶无穷小化简极快；证明全局不等式误差界则用拉格朗日余项。',
+    position: { x: 326, y: 204 }
+  }
+];
+
+const INITIAL_EDGES: Edge[] = [
+  {
+    id: 'e-root-b1',
+    source: 'root',
+    target: 'b1',
+    style: { stroke: '#86868b', strokeWidth: 1.5 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: '#86868b' }
+  },
+  {
+    id: 'e-root-b2',
+    source: 'root',
+    target: 'b2',
+    style: { stroke: '#86868b', strokeWidth: 1.5 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: '#86868b' }
   }
 ];
 
 export const LiveDemo: React.FC = () => {
-  const [branches, setBranches] = useState<DemoBranchItem[]>(INITIAL_BRANCHES);
+  const [cards, setCards] = useState<DemoCardItem[]>(INITIAL_CARDS);
+  const [edges, setEdges] = useState<Edge[]>(INITIAL_EDGES);
   const [activeId, setActiveId] = useState<string>('b1');
-  const [tab, setTab] = useState<'mindmap' | 'thread'>('mindmap');
+  const [mode, setMode] = useState<string>('split');
   const [selectedQuote, setSelectedQuote] = useState<string>('');
-  const [questionInput, setQuestionInput] = useState<string>('');
+  const [askInput, setAskInput] = useState<string>('');
+  const [askingMode, setAskingMode] = useState<boolean>(false);
   const articleRef = useRef<HTMLDivElement | null>(null);
 
-  const handleTextMouseUp = () => {
+  const handleSelectText = () => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) return;
     if (!articleRef.current || !articleRef.current.contains(sel.anchorNode)) return;
     const text = sel.toString().trim();
-    if (text.length >= 2 && text.length <= 80) {
+    if (text.length >= 1 && text.length <= 90) {
       setSelectedQuote(text);
+      setAskingMode(false);
     }
   };
 
-  const handleAddBranch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedQuote || !questionInput.trim()) return;
-    const newId = `b_${Date.now()}`;
-    const newItem: DemoBranchItem = {
+  const spawnCard = (kind: 'excerpt' | 'branch', questionText?: string) => {
+    if (!selectedQuote) return;
+    const newId = `node_${Date.now()}`;
+    const maxY = cards.reduce((acc, c) => Math.max(acc, c.position.y), 60);
+    const nextCard: DemoCardItem = {
       id: newId,
+      tag: kind === 'excerpt' ? '划词摘录' : '分叉追问',
       quote: selectedQuote,
-      question: questionInput.trim(),
-      answer: `【原生模型子线程解答】针对你划选的「${selectedQuote}」：在真实插件中，AIFork 会直接复用你当前 ChatGPT 会话的原生模型与上下文流式生成解答，并自动折叠主流消息、同步挂载到右侧导图节点中！`
+      title: kind === 'excerpt' ? '重点摘录便签' : questionText || '这步推导的直观几何意义？',
+      body:
+        kind === 'excerpt'
+          ? `已从左侧原文静默摘录「${selectedQuote}」，可任意拖拽位置或手动连线。`
+          : `针对「${selectedQuote}」：直接复用当前会话原生上下文流式生成解答，不污染主线阅读节奏。`,
+      position: { x: 332, y: Math.min(340, maxY + 135) }
     };
-    setBranches((prev) => [...prev, newItem]);
+
+    setCards((prev) => [...prev, nextCard]);
+    setEdges((prev) => [
+      ...prev,
+      {
+        id: `e-root-${newId}`,
+        source: 'root',
+        target: newId,
+        style: { stroke: '#1d1d1f', strokeWidth: 1.6 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#1d1d1f' }
+      }
+    ]);
     setActiveId(newId);
     setSelectedQuote('');
-    setQuestionInput('');
+    setAskInput('');
+    setAskingMode(false);
     window.getSelection()?.removeAllRanges();
   };
 
-  const { nodes, edges } = useMemo(() => {
-    const g = new dagre.graphlib.Graph();
-    g.setDefaultEdgeLabel(() => ({}));
-    g.setGraph({ rankdir: 'LR', ranksep: 65, nodesep: 24 });
-
-    const W = 220;
-    const H = 96;
-
-    g.setNode('main-1', { width: W, height: H });
-    g.setNode('main-2', { width: W, height: H });
-    g.setEdge('main-1', 'main-2');
-
-    const rawEdges: Edge[] = [
-      {
-        id: 'e-m1-m2',
-        source: 'main-1',
-        target: 'main-2',
-        style: { stroke: '#64748b', strokeWidth: 1.5, strokeDasharray: '4 3' },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#64748b' }
-      }
-    ];
-
-    branches.forEach((b) => {
-      g.setNode(b.id, { width: W, height: H });
-      g.setEdge('main-1', b.id);
-      rawEdges.push({
-        id: `e-m1-${b.id}`,
-        source: 'main-1',
-        target: b.id,
-        style: { stroke: '#10b981', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#10b981' }
-      });
+  const handleNodesChange = useCallback((changes: NodeChange<Node<GlassNodeData>>[]) => {
+    setCards((prev) => {
+      const dummy: Node<GlassNodeData>[] = prev.map((c) => ({
+        id: c.id,
+        type: 'glassNode',
+        position: c.position,
+        data: {} as GlassNodeData
+      }));
+      const updated = applyNodeChanges(changes, dummy);
+      const posMap = new Map(updated.map((n) => [n.id, n.position]));
+      return prev.map((c) => ({ ...c, position: posMap.get(c.id) || c.position }));
     });
+  }, []);
 
-    dagre.layout(g);
-
-    const p1 = g.node('main-1');
-    const p2 = g.node('main-2');
-
-    const flowNodes: Node<DemoNodeData>[] = [
-      {
-        id: 'main-1',
-        type: 'demoNode',
-        position: { x: p1.x - W / 2, y: p1.y - H / 2 },
+  const flowNodes: Node<GlassNodeData>[] = useMemo(
+    () =>
+      cards.map((item) => ({
+        id: item.id,
+        type: 'glassNode',
+        position: item.position,
         data: {
-          badge: '主线 #1',
-          title: '泰勒公式是怎么推导出来的？',
-          subtitle: '从多项式逼近与拉格朗日中值定理出发推导余项…',
-          isBranch: false,
-          isActive: false,
-          onSelect: () => {}
+          item,
+          isActive: item.id === activeId,
+          onSelect: setActiveId
         }
-      },
-      {
-        id: 'main-2',
-        type: 'demoNode',
-        position: { x: p2.x - W / 2, y: p2.y - H / 2 },
-        data: {
-          badge: '主线 #2',
-          title: '那多元函数的二阶泰勒展开呢？',
-          subtitle: '引入梯度向量与 Hessian 矩阵表示二次型余项…',
-          isBranch: false,
-          isActive: false,
-          onSelect: () => {}
-        }
-      },
-      ...branches.map((b, i) => {
-        const pb = g.node(b.id);
-        return {
-          id: b.id,
-          type: 'demoNode',
-          position: { x: pb.x - W / 2, y: pb.y - H / 2 },
-          data: {
-            badge: `🌿 划线分支 #${i + 1}`,
-            title: b.question,
-            subtitle: `锚点：“${b.quote}”`,
-            isBranch: true,
-            isActive: b.id === activeId,
-            onSelect: () => {
-              setActiveId(b.id);
-              setTab('thread');
-            }
-          }
-        };
-      })
-    ];
+      })),
+    [cards, activeId]
+  );
 
-    return { nodes: flowNodes, edges: rawEdges };
-  }, [branches, activeId]);
-
-  const activeBranch = branches.find((b) => b.id === activeId) || branches[0];
+  const resetDemo = () => {
+    setCards(INITIAL_CARDS);
+    setEdges(INITIAL_EDGES);
+    setActiveId('b1');
+    setSelectedQuote('');
+  };
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/60 shadow-2xl">
-      {/* Top Window Chrome */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-          <span className="h-3 w-3 rounded-full bg-amber-500/80" />
-          <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
-          <span className="ml-2 text-xs font-medium text-slate-400">
-            在线免安装试玩：试着用鼠标在左侧回答里<strong className="text-emerald-400">划选任意一句话</strong>发起追问！
-          </span>
-        </div>
-        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-          Interactive Playground
-        </span>
-      </div>
+    <div className="relative mx-auto max-w-6xl">
+      {/* Subtle colorful ambient orbs behind the glass studio frame so borders refract real light */}
+      <div className="pointer-events-none absolute -left-10 top-12 h-64 w-64 rounded-full bg-[#cfe0ff]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -right-8 bottom-10 h-64 w-64 rounded-full bg-[#f5dec9]/60 blur-3xl" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Simulated ChatGPT Main Stream */}
-        <div className="border-b border-slate-800 p-5 lg:col-span-6 lg:border-b-0 lg:border-r">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              ChatGPT 主对话流（保持清爽，无支线刷屏）
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            <div className="ml-auto max-w-[85%] rounded-2xl bg-slate-800 px-4 py-2.5 text-xs text-slate-100">
-              泰勒公式是怎么推导出来的？它的两个余项有什么区别？
-            </div>
-
-            <div
-              ref={articleRef}
-              onMouseUp={handleTextMouseUp}
-              className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4 text-xs leading-relaxed text-slate-200"
-            >
-              <p className="mb-2.5">
-                泰勒公式的核心思想是<strong>用高阶多项式在某点邻域内逼近复杂函数</strong>。设函数{' '}
-                <code>f(x)</code> 在点 <code>x₀</code> 处具有 <code>n</code> 阶导数，我们构造多项式使其在{' '}
-                <code>x₀</code> 处的各阶导数值与原函数完全一致。
-              </p>
-              <p className="mb-2.5">
-                为了估计近似误差，对误差函数连续应用柯西中值定理或{' '}
-                <span
-                  onClick={() => {
-                    setActiveId('b1');
-                    setTab('thread');
-                  }}
-                  className="cursor-pointer bg-emerald-500/20 underline decoration-emerald-400 decoration-wavy underline-offset-4"
-                >
-                  拉格朗日中值定理
-                </span>
-                ，即可得到精确定量误差的拉格朗日余项；若只需要定性分析高阶无穷小阶数，则可写成{' '}
-                <span
-                  onClick={() => {
-                    setActiveId('b2');
-                    setTab('thread');
-                  }}
-                  className="cursor-pointer bg-emerald-500/20 underline decoration-emerald-400 decoration-wavy underline-offset-4"
-                >
-                  佩亚诺余项 o((x-x₀)ⁿ)
-                </span>
-                。
-              </p>
-              <p className="text-[11px] text-emerald-400/90">
-                👆 提示：用鼠标选中上方任意文字（如“柯西中值定理”），或在点击绿色波浪线切换分支！
-              </p>
-            </div>
-
-            {/* Inline Selection Ask Box when user highlights text */}
-            {selectedQuote && (
-              <form
-                onSubmit={handleAddBranch}
-                className="rounded-2xl border border-emerald-500/50 bg-emerald-950/30 p-3"
-              >
-                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-emerald-300">
-                  <span className="flex items-center gap-1.5">
-                    <GitBranchPlus className="h-3.5 w-3.5" />
-                    已划选：“{selectedQuote}”
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedQuote('')}
-                    className="text-[11px] text-slate-400 hover:text-slate-200"
-                  >
-                    取消
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={questionInput}
-                    onChange={(e) => setQuestionInput(e.target.value)}
-                    placeholder="输入你的追问（如：柯西中值定理和拉格朗日有什么关系？）"
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-emerald-400"
-                    autoFocus
-                  />
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    生成导图分支
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Collapsed Pill Demo */}
-            <div className="flex items-center justify-between rounded-full border border-dashed border-emerald-500/40 bg-emerald-500/10 px-3.5 py-1.5 text-[11px] text-emerald-300">
-              <span>🌿 已自动折叠 {branches.length} 条支线追问，主干阅读不被打断</span>
-              <span className="font-semibold">右侧实时成图 →</span>
-            </div>
-
-            <div className="ml-auto max-w-[85%] rounded-2xl bg-slate-800 px-4 py-2.5 text-xs text-slate-100">
-              那多元函数的二阶泰勒展开呢？
-            </div>
-          </div>
-        </div>
-
-        {/* Right: AIFork Dual-Mode Panel */}
-        <div className="flex h-[460px] flex-col bg-slate-950 lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
+      <Glass
+        variant="regular"
+        className="relative overflow-hidden rounded-[32px] p-2 shadow-[0_24px_70px_rgba(0,0,0,0.08)]"
+      >
+        <div className="overflow-hidden rounded-[26px] border border-black/[0.06] bg-white/80">
+          {/* macOS Tahoe Liquid Glass Window Top Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] bg-[#fbfbfd]/90 px-5 py-3">
             <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-emerald-400" />
-              <span className="text-xs font-bold text-slate-100">AIFork 侧边画布</span>
+              <span className="h-3 w-3 rounded-full bg-[#ff5f57] ring-1 ring-black/10" />
+              <span className="h-3 w-3 rounded-full bg-[#febc2e] ring-1 ring-black/10" />
+              <span className="h-3 w-3 rounded-full bg-[#28c840] ring-1 ring-black/10" />
+              <span className="ml-3 text-xs font-medium tracking-tight text-[#6e6e73]">
+                互动预览 · 用鼠标划选左侧段落，或拖拽右侧液态玻璃节点
+              </span>
             </div>
 
-            <div className="flex rounded-lg border border-slate-800 bg-slate-950 p-0.5">
-              <button
-                type="button"
-                onClick={() => setTab('mindmap')}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  tab === 'mindmap'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Network className="h-3.5 w-3.5" />
-                思维导图 ({branches.length + 2})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('thread')}
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  tab === 'thread'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <MessageSquareText className="h-3.5 w-3.5" />
-                子线程详情
-              </button>
+            <div className="flex items-center gap-2.5">
+              <SegmentedControl
+                size="sm"
+                value={mode}
+                onValueChange={(v) => v && setMode(v)}
+                items={[
+                  { value: 'split', label: '并排分屏' },
+                  { value: 'canvas', label: '纯白板画布' }
+                ]}
+              />
+              <Button
+                variant="glass"
+                size="sm"
+                icon={<RotateCcw className="h-3.5 w-3.5" />}
+                aria-label="重置演示"
+                onClick={resetDemo}
+              />
             </div>
           </div>
 
-          <div className="min-h-0 flex-1">
-            {tab === 'mindmap' ? (
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                fitView
-                fitViewOptions={{ padding: 0.22 }}
-                proOptions={{ hideAttribution: true }}
-              >
-                <Background color="#1e293b" gap={18} />
-                <Controls className="!border-slate-700 !bg-slate-900 [&>button]:!border-slate-700 [&>button]:!bg-slate-900" />
-              </ReactFlow>
-            ) : (
-              <div className="flex h-full flex-col p-4">
-                <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
-                  {branches.map((b, idx) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setActiveId(b.id)}
-                      className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                        b.id === activeBranch.id
-                          ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
-                          : 'bg-slate-900 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      #{idx + 1} {b.quote}
-                    </button>
-                  ))}
+          {/* Split Workspace Body */}
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left Pane: Clean Daylight Reading View */}
+            {mode === 'split' && (
+              <div className="flex flex-col justify-between border-b border-black/[0.06] bg-white p-6 sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r">
+                <div>
+                  <div className="mb-5 inline-flex rounded-2xl bg-[#f5f5f7] px-4 py-2.5 text-xs font-medium text-[#1d1d1f]">
+                    泰勒公式是怎么推导出来的？它的两个余项该如何选择？
+                  </div>
+
+                  <div
+                    ref={articleRef}
+                    onMouseUp={handleSelectText}
+                    className="space-y-3.5 text-[13.5px] leading-[1.75] text-[#1d1d1f]"
+                  >
+                    <p>
+                      泰勒展开的核心直觉是<strong>以简驭繁</strong>：用高次多项式在某点{' '}
+                      <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs">x₀</code>{' '}
+                      附近拟合复杂函数，令各阶导数逐一对齐。
+                    </p>
+                    <p>
+                      当我们衡量多项式与原函数之间的截断误差时，对辅助函数反复应用柯西定理或
+                      <span
+                        onClick={() => setActiveId('b1')}
+                        className="mx-0.5 cursor-pointer rounded bg-[#1d1d1f]/[0.06] px-1 underline decoration-[#1d1d1f]/40 decoration-wavy underline-offset-4 transition hover:bg-[#1d1d1f]/[0.11]"
+                      >
+                        拉格朗日中值定理
+                      </span>
+                      ，就能给出精确估计全局误差上界的拉格朗日余项；如果只关心无穷小趋近速度，则记为
+                      <span
+                        onClick={() => setActiveId('b2')}
+                        className="mx-0.5 cursor-pointer rounded bg-[#1d1d1f]/[0.06] px-1 underline decoration-[#1d1d1f]/40 decoration-wavy underline-offset-4 transition hover:bg-[#1d1d1f]/[0.11]"
+                      >
+                        佩亚诺余项 o((x-x₀)ⁿ)
+                      </span>
+                      。
+                    </p>
+                  </div>
+
+                  {/* Floating Glisse Liquid Glass Selection Lens */}
+                  {selectedQuote ? (
+                    <Glass variant="regular" className="mt-5 rounded-2xl p-3.5">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="line-clamp-1 font-medium text-[#1d1d1f]">
+                          已选中：“{selectedQuote}”
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedQuote('')}
+                          className="ml-2 shrink-0 text-[11px] text-[#86868b] hover:text-[#1d1d1f]"
+                        >
+                          取消
+                        </button>
+                      </div>
+
+                      {!askingMode ? (
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="glass"
+                            size="sm"
+                            icon={<BookmarkPlus className="h-3.5 w-3.5" />}
+                            onClick={() => spawnCard('excerpt')}
+                          >
+                            摘录成卡
+                          </Button>
+                          <Button
+                            variant="filled"
+                            tint="#1d1d1f"
+                            size="sm"
+                            icon={<GitBranchPlus className="h-3.5 w-3.5" />}
+                            onClick={() => setAskingMode(true)}
+                          >
+                            划线分叉追问
+                          </Button>
+                        </div>
+                      ) : (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            spawnCard('branch', askInput);
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <div className="flex-1">
+                            <Input
+                              size="sm"
+                              value={askInput}
+                              onValueChange={setAskInput}
+                              placeholder="输入追问，回车在右侧长出玻璃节点…"
+                              autoFocus
+                            />
+                          </div>
+                          <Button
+                            type="submit"
+                            variant="filled"
+                            tint="#1d1d1f"
+                            size="sm"
+                            icon={<ArrowUpRight className="h-3.5 w-3.5" />}
+                          >
+                            发送
+                          </Button>
+                        </form>
+                      )}
+                    </Glass>
+                  ) : (
+                    <div className="mt-6 rounded-2xl bg-[#f5f5f7]/80 px-3.5 py-2.5 text-xs text-[#6e6e73]">
+                      试着用鼠标划选上方段落中的任意词语（例如“柯西定理”或“以简驭繁”），体验原位分叉。
+                    </div>
+                  )}
                 </div>
 
-                {activeBranch && (
-                  <div className="flex-1 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-                    <div className="mb-2 flex items-center gap-1.5 text-[11px] text-emerald-400">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>引用原文：“{activeBranch.quote}”</span>
-                    </div>
-                    <h4 className="mb-2 text-sm font-semibold text-slate-100">
-                      Q: {activeBranch.question}
-                    </h4>
-                    <p className="text-xs leading-relaxed text-slate-300">{activeBranch.answer}</p>
-                  </div>
-                )}
+                <div className="mt-6 flex items-center justify-between border-t border-black/[0.05] pt-3 text-[11px] text-[#86868b]">
+                  <span>左侧原生对话流零乱码侵入</span>
+                  <span>已生成 {cards.length} 张思维卡片</span>
+                </div>
               </div>
             )}
+
+            {/* Right Pane: Spatial Canvas with Draggable Liquid Glass Cards */}
+            <div
+              className={`canvas-light-mesh relative h-[480px] ${
+                mode === 'split' ? 'lg:col-span-7' : 'lg:col-span-12'
+              }`}
+            >
+              {/* Soft decorative typography watermark behind canvas so dragging glass cards visibly bends background lines! */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none">
+                <div className="h-56 w-56 rounded-full bg-gradient-to-tr from-[#cce0ff]/50 via-[#e8dff5]/40 to-[#fae3cf]/50 blur-2xl" />
+              </div>
+
+              <ReactFlow
+                nodes={flowNodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                connectionMode={ConnectionMode.Loose}
+                onNodesChange={handleNodesChange}
+                fitView
+                fitViewOptions={{ padding: 0.2 }}
+                proOptions={{ hideAttribution: true }}
+              >
+                <Background variant={BackgroundVariant.Dots} color="#c7c7cc" gap={20} size={1.3} />
+                <Controls className="!rounded-2xl !border-black/10 !bg-white/80 !shadow-sm [&>button]:!border-black/5 [&>button]:!bg-transparent [&>button]:!fill-[#1d1d1f]" />
+              </ReactFlow>
+            </div>
           </div>
         </div>
-      </div>
+      </Glass>
     </div>
   );
 };

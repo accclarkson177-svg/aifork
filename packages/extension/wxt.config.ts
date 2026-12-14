@@ -11,7 +11,7 @@ export default defineConfig({
     short_name: 'AIFork',
     description:
       '在 ChatGPT / Gemini / Claude / DeepSeek 对话中原位划线追问，自动生成可视化分支与思维导图，100% 复用当前对话原生模型。',
-    version: '0.2.1',
+    version: '0.2.2',
     icons: {
       16: 'icon/16.png',
       32: 'icon/32.png',

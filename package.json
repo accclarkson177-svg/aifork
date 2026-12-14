@@ -1,6 +1,6 @@
 {
   "name": "aifork-monorepo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Visual highlight-to-ask branching & mindmap extension for ChatGPT, Gemini, Claude, and DeepSeek",
   "repository": {

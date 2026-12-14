@@ -35,7 +35,8 @@ jobs:
         run: |
           npm run zip:ext
           mkdir -p packages/web/public/downloads
-          cp packages/extension/.output/*-chrome.zip packages/web/public/downloads/aifork-chrome-v0.1.0.zip
+          cp packages/extension/.output/*-chrome.zip packages/web/public/downloads/aifork-chrome-v0.1.1.zip
+          cp packages/extension/.output/*-chrome.zip packages/web/public/downloads/aifork-chrome-latest.zip
 
       - name: Build website
         env:

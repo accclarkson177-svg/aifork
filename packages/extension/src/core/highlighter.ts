@@ -17,12 +17,12 @@ export function ensureHostStyles(): void {
   style.id = HOST_STYLE_ID;
   style.textContent = `
     ::highlight(aifork-quotes) {
-      background-color: rgba(0, 113, 227, 0.14);
-      text-decoration: underline solid rgba(0, 113, 227, 0.55) 1.5px;
+      background-color: rgba(0, 113, 227, 0.16);
+      text-decoration: underline solid rgba(56, 152, 255, 0.75) 1.5px;
       text-underline-offset: 4px;
     }
     ::highlight(aifork-active-quote) {
-      background-color: rgba(0, 113, 227, 0.24);
+      background-color: rgba(0, 113, 227, 0.28);
       text-decoration: underline solid #0071e3 2px;
       text-underline-offset: 4px;
     }
@@ -31,8 +31,20 @@ export function ensureHostStyles(): void {
       max-width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
       overflow-x: hidden !important;
     }
-    html.aifork-split-active body > div:first-of-type {
+    html.aifork-split-active body > div:first-of-type,
+    html.aifork-split-active body > chat-app,
+    html.aifork-split-active #app-root,
+    html.aifork-split-active bard-sidenav-container,
+    html.aifork-split-active mat-sidenav-container {
+      left: 0 !important;
       width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
+      max-width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
+      box-sizing: border-box !important;
+    }
+    html.aifork-split-active #gb,
+    html.aifork-split-active .boqOnegoogleliteOgbOneGoogleBar,
+    html.aifork-split-active top-bar-actions,
+    html.aifork-split-active .top-bar-actions {
       max-width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
     }
   `;
@@ -49,6 +61,7 @@ export function setHostSplitScreen(active: boolean, widthVw: number): void {
     root.classList.remove('aifork-split-active');
     root.style.removeProperty('--aifork-panel-width');
   }
+  window.dispatchEvent(new Event('resize'));
 }
 
 function findTextRangeInElement(root: HTMLElement, targetQuote: string): Range | null {

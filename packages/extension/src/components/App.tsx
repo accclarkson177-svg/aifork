@@ -59,7 +59,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   const [panelWidthVw, setPanelWidthVw] = useState(48);
 
   const [chatConvId, setChatConvId] = useState<string>(
-    () => adapter.getConversationId() || 'chatgpt-default'
+    () => adapter.getConversationId() || `${adapter.id}-default`
   );
   // Active board can be EITHER the current chat's board (`chat:<convId>`) OR a user-created local topic board (`custom:<id>`)
   const [activeBoardId, setActiveBoardId] = useState<string>(() => `chat:${chatConvId}`);
@@ -162,7 +162,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   // Follow ChatGPT URL conversation switches ONLY if user is currently on a per-chat board
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const nextConv = adapter.getConversationId() || 'chatgpt-default';
+      const nextConv = adapter.getConversationId() || `${adapter.id}-default`;
       if (nextConv !== chatConvId) {
         setChatConvId(nextConv);
         if (activeBoardId.startsWith('chat:')) {
@@ -698,7 +698,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         >
           <GitBranch className="h-3.5 w-3.5 text-[#1d1d1f]" />
           <span>AIFork 白板</span>
-          <span className="text-[10px] text-[#6e6e73]">v0.1.0</span>
+          <span className="text-[10px] text-[#6e6e73]">v0.1.1</span>
           {cards.length > 0 && (
             <span className="rounded-full bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {cards.length}

@@ -1,13 +1,13 @@
 # AIFork — Margin for AI Chat
 
-> **帮助整理 AI 对话思绪**。在原生 AI 聊天页面旁展开一块 MarginNote + Obsidian 式的并排思维白板——随手划词摘录、双击写下批注、自由拉线串联逻辑、原位引用追问，并一键导出高清 **PNG / PDF / `.canvas`**。无需配置 API Key，100% 复用当前对话原生模型。
+> **帮助整理 AI 对话思绪**。在原生 AI 聊天页面（现已支持 **ChatGPT** 与 **Google Gemini**）旁展开一块 MarginNote + Obsidian 式的并排思维白板——随手划词摘录、双击写下批注、自由拉线串联逻辑、原位引用追问，并一键导出高清 **PNG / PDF / `.canvas`**。无需配置 API Key，100% 复用当前对话原生模型。
 
 - **在线官网与实机演示**：http://acxikaly.top/aifork/
-- **当前版本**：`v0.1.0`（Phase 1 · ChatGPT 正式跑通）
+- **当前版本**：`v0.1.1`（ChatGPT + Google Gemini 双平台正式支持）
 
 ---
 
-## ✨ 核心功能（v0.1.0）
+## ✨ 核心功能（v0.1.1）
 
 ### 1. 四种知识卡片体系
 - **摘录卡**：在左侧 AI 回答中划选任意关键句一键静默成卡，不发送多余提问；点击卡片右上角准星可**句子级精准滚回原文并闪烁高亮**。
@@ -20,18 +20,21 @@
 - **左键拖卡片四周圆点**：拉出平滑贝塞尔箭头靠近目标卡片自动磁吸连线；单击任意连线即出现红色 `×` 一键删除（或按 `Delete / Backspace`）。
 - **右键拖拽平移 + 滚轮缩放**：任意位置按住鼠标右键丝滑平移画布视野，鼠标滚轮以光标为中心无级缩放；拖动分屏中线可自由调节左右宽度比例。
 
-### 3. 多画布管理与本地一键导出
-- **存储隔离**：默认「一对话一画布」（存于浏览器扩展独立数据库 `chrome.storage.local`），亦可在左上角新建跨对话通用的本地独立主题画布。
+### 3. 自动保存机制与本地一键导出
+- **默认实时自动保存**：每次摘录、拖移、连线或写批注均实时自动写入浏览器扩展独立存储 `chrome.storage.local`（并在当前站点 `localStorage` 同步双写备份）。
+  - **一对话一画布**：每场已有 URL ID 的对话自动绑定专属画布，切换历史对话时自动切回对应白板；新开对话则自动分配干净的新画布。
+  - **跨平台独立主题画布**：可在左上角新建「本地独立画布」，将 ChatGPT 与 Google Gemini 多场不同聊天的卡片汇总到同一张总图。
+  - **生命周期边界**：清理普通网页缓存不会丢失 `chrome.storage.local` 中的画布；但若在扩展管理页**卸载/移除扩展**，浏览器会回收扩展存储，因此重要阶段性白板建议随时导出 `.canvas` 源文件归档到硬盘。
 - **三格式导出 / 导入**：画布右上角一键导出 **2.5× 全画布无裁切高清 `PNG`**、**自适应单页 `PDF`**，以及双向兼容 Obsidian 的 **`.canvas` 源文件**。
 
 ---
 
 ## 🗺️ 平台适配路线图
 
-- [x] **Phase 1: ChatGPT** (`chatgpt.com`) — `v0.1.0` 已发布
-- [ ] **Phase 2: Google Gemini** (`gemini.google.com`)
-- [ ] **Phase 3: DeepSeek** (`chat.deepseek.com`)
-- [ ] **Phase 4: Anthropic Claude** (`claude.ai`)
+- [x] **Phase 1: ChatGPT** (`chatgpt.com`) — 已支持
+- [x] **Phase 2: Google Gemini** (`gemini.google.com`) — `v0.1.1` 已支持
+- [ ] **Phase 3: DeepSeek** (`chat.deepseek.com`) — 即将推出
+- [ ] **Phase 4: Anthropic Claude** (`claude.ai`) — 规划中
 
 ---
 

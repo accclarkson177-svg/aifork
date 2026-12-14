@@ -17,13 +17,13 @@ import {
 import { LiveDemo } from './components/LiveDemo';
 
 const REPO_URL = 'https://github.com/accclarkson177-svg/aifork';
-const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.1.0.zip`;
+const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.1.1.zip`;
 
 export const App: React.FC = () => {
   const triggerDownload = () => {
     const a = document.createElement('a');
     a.href = DIRECT_ZIP_URL;
-    a.download = 'aifork-v0.1.0-chrome.zip';
+    a.download = 'aifork-v0.1.1-chrome.zip';
     a.click();
   };
 
@@ -86,7 +86,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
             onClick={triggerDownload}
           >
-            下载 v0.1.0
+            下载 v0.1.1
           </Button>
         </Glass>
       </header>
@@ -120,7 +120,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-4 w-4" />}
             onClick={triggerDownload}
           >
-            下载浏览器扩展 v0.1.0 (.zip)
+            下载浏览器扩展 v0.1.1 (.zip)
           </Button>
 
           <Button
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
         </div>
 
         <p className="mt-4 text-xs font-medium text-[#515154]">
-          100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT（Gemini / DeepSeek / Claude 即将推出）
+          100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT 与 Google Gemini（DeepSeek / Claude 即将推出）
         </p>
       </section>
 
@@ -334,7 +334,7 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Multi-Board Storage */}
+            {/* Multi-Board Auto-Save & Persistence Policy */}
             <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-9 md:col-span-5">
               <div className="pointer-events-none absolute -left-8 -top-8 h-52 w-52 rounded-full bg-indigo-200/45 blur-3xl" />
               <div className="relative">
@@ -345,12 +345,18 @@ export const App: React.FC = () => {
                   <FolderKanban className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  对话专属画布 & 跨对话独立画布
+                  自动实时保存 & 跨平台独立画布
                 </h3>
-                <p className="text-[14px] leading-[1.7] text-[#424245]">
-                  所有画布独立保存在本机浏览器扩展存储中（清理网页缓存亦不丢失）。默认「一对话一画布」自动跟随，也可在左上角新建
-                  <strong className="font-semibold text-[#1d1d1f]">本地跨对话主题画布</strong>
-                  ，把多场不同聊天的精华卡片汇总到同一张总图。
+                <p className="text-[13.5px] leading-[1.68] text-[#424245]">
+                  每次制卡、连线或写批注均<strong className="font-semibold text-[#1d1d1f]">默认实时自动保存</strong>（扩展独立库{' '}
+                  <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
+                    chrome.storage.local
+                  </code>{' '}
+                  + 本地双写）：切换历史对话自动恢复原白板，新开对话则自动分配干净的新画布；亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话主题画布</strong>，把 ChatGPT 与 Gemini 的卡片汇总同屏。卸载扩展会清空浏览器扩展库，重要成果建议随时导出{' '}
+                  <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
+                    .canvas
+                  </code>{' '}
+                  归档。
                 </p>
               </div>
             </div>
@@ -410,7 +416,7 @@ export const App: React.FC = () => {
               {
                 num: '1',
                 title: '下载并解压 .zip',
-                body: '点击本页按钮下载 aifork-v0.1.0-chrome.zip，将其解压到电脑任意固定目录。'
+                body: '点击本页按钮下载 aifork-v0.1.1-chrome.zip，将其解压到电脑任意固定目录。'
               },
               {
                 num: '2',
@@ -420,7 +426,7 @@ export const App: React.FC = () => {
               {
                 num: '3',
                 title: '加载解压文件夹',
-                body: '点击左上角「加载已解压的扩展程序」选择解压目录，刷新 ChatGPT 即可看到右下角「AIFork 白板」。'
+                body: '点击左上角「加载已解压的扩展程序」选择解压目录，刷新 ChatGPT 或 Google Gemini 即可看到右下角「AIFork 白板」。'
               }
             ].map((step) => (
               <div
@@ -454,14 +460,14 @@ export const App: React.FC = () => {
 
           <div className="divide-y divide-black/[0.06] rounded-[28px] border border-black/[0.06] bg-white/90 px-6 shadow-[0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl">
             {[
-              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.0 现已发布', active: true },
+              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.1 已支持', active: true },
               {
                 name: 'Google Gemini',
                 domain: 'gemini.google.com',
-                state: '即将推出',
-                active: false
+                state: 'v0.1.1 已支持',
+                active: true
               },
-              { name: 'DeepSeek', domain: 'chat.deepseek.com', state: '规划中', active: false },
+              { name: 'DeepSeek', domain: 'chat.deepseek.com', state: '即将推出', active: false },
               { name: 'Claude', domain: 'claude.ai', state: '规划中', active: false }
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between py-4 text-sm">
@@ -488,7 +494,7 @@ export const App: React.FC = () => {
           <span className="font-medium">AIFork · Margin for AI Chat · MIT License</span>
           <div className="flex items-center gap-5 font-medium">
             <button type="button" onClick={triggerDownload} className="hover:text-[#1d1d1f]">
-              下载 v0.1.0 (.zip)
+              下载 v0.1.1 (.zip)
             </button>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-[#1d1d1f]">
               GitHub 仓库

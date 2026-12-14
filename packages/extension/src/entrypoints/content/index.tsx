@@ -4,7 +4,11 @@ import { App } from '../../components/App';
 import './style.css';
 
 export default defineContentScript({
-  matches: ['https://chatgpt.com/*', 'https://chat.openai.com/*'],
+  matches: [
+    'https://chatgpt.com/*',
+    'https://chat.openai.com/*',
+    'https://gemini.google.com/*'
+  ],
   cssInjectionMode: 'ui',
   runAt: 'document_idle',
 

@@ -141,14 +141,14 @@ export const App: React.FC = () => {
       </section>
 
       {/* Live Interactive Studio */}
-      <section id="studio" className="px-4 pb-28 sm:px-6">
+      <section id="studio" className="px-4 pb-20 sm:px-6">
         <LiveDemo />
       </section>
 
-      {/* Section 1: The Four Card Types — Pure White Apple Section */}
-      <section id="cards" className="border-t border-black/[0.05] bg-white py-24">
+      {/* Section 1: The Four Card Types — Seamless Stage + Generous Apple Pastel Washes */}
+      <section id="cards" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="mb-14 max-w-2xl">
+          <div className="mb-12 max-w-2xl">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Four Knowledge Cards
             </p>
@@ -164,54 +164,55 @@ export const App: React.FC = () => {
             {[
               {
                 icon: Bookmark,
+                iconColor: 'text-amber-800',
                 badge: '摘录卡',
-                badgeStyle: 'bg-amber-500/15 text-amber-800',
-                tintBg: 'from-amber-100/70 via-amber-50/30 to-transparent',
+                badgeStyle: 'bg-white/75 text-amber-900 ring-1 ring-amber-700/15',
+                surfaceClass: 'apple-card-amber border-amber-500/20',
                 title: '左屏划词，静默成卡',
                 desc: '在 AI 回答中划选任意关键句或公式点击「摘录成卡」，不打断阅读、不发送多余提问，直接生成纯净原文卡片，点击准星即可句子级精准滚回原文并高亮闪烁。'
               },
               {
                 icon: GitBranchPlus,
+                iconColor: 'text-[#1d1d1f]',
                 badge: '追问卡',
-                badgeStyle: 'bg-black/[0.07] text-[#1d1d1f]',
-                tintBg: 'from-slate-200/70 via-slate-100/30 to-transparent',
+                badgeStyle: 'bg-white/75 text-[#1d1d1f] ring-1 ring-black/10',
+                surfaceClass: 'apple-card-slate border-slate-400/25',
                 title: '原位引用，分叉追问',
                 desc: '划选不懂的细节或在任意卡片底部点击「追问」，自动向当前对话发送带原文引用的自然提问，左侧原生模型的流式回答实时同步进新连出的追问子节点。'
               },
               {
                 icon: MessageSquare,
+                iconColor: 'text-[#0066cc]',
                 badge: '对话轮次',
-                badgeStyle: 'bg-[#0071e3]/12 text-[#0066cc]',
-                tintBg: 'from-sky-100/80 via-sky-50/30 to-transparent',
+                badgeStyle: 'bg-white/75 text-[#005bb5] ring-1 ring-[#0071e3]/20',
+                surfaceClass: 'apple-card-sky border-sky-400/25',
                 title: '整场问答，一键上墙',
                 desc: '点击白板顶栏「导入对话」，可将左侧整场历史问答按轮次批量转化为结构化卡片链，再按你自己的理解拆解重组。'
               },
               {
                 icon: StickyNote,
+                iconColor: 'text-indigo-700',
                 badge: '便签',
-                badgeStyle: 'bg-indigo-500/12 text-indigo-700',
-                tintBg: 'from-indigo-100/75 via-indigo-50/30 to-transparent',
+                badgeStyle: 'bg-white/75 text-indigo-800 ring-1 ring-indigo-500/20',
+                surfaceClass: 'apple-card-violet border-indigo-400/25',
                 title: '个人批注与灵感便签',
                 desc: '点击顶栏「+ 便签」随时新建空白思考卡，把跨轮次的对比总结、易错点口诀或推导心得直接钉在导图节点旁。'
               }
             ].map((card) => (
               <div
                 key={card.badge}
-                className="relative flex flex-col justify-between overflow-hidden rounded-[28px] border border-black/[0.06] bg-[#f5f5f7] p-7 transition-shadow hover:shadow-[0_12px_32px_rgba(0,0,0,0.05)]"
+                className={`relative flex flex-col justify-between overflow-hidden rounded-[28px] border p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_12px_34px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_42px_rgba(15,23,42,0.07)] ${card.surfaceClass}`}
               >
-                <div
-                  className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${card.tintBg}`}
-                />
                 <div className="relative">
-                  <div className="mb-5 flex items-center justify-between">
+                  <div className="mb-6 flex items-center justify-between">
                     <Glass
                       variant="regular"
                       className="inline-flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm"
                     >
-                      <card.icon className="h-4 w-4 text-[#1d1d1f]" />
+                      <card.icon className={`h-4 w-4 ${card.iconColor}`} />
                     </Glass>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${card.badgeStyle}`}
+                      className={`rounded-full px-3 py-0.5 text-[11px] font-semibold backdrop-blur-md ${card.badgeStyle}`}
                     >
                       {card.badge}
                     </span>
@@ -219,7 +220,7 @@ export const App: React.FC = () => {
                   <h3 className="mb-2.5 text-lg font-semibold tracking-tight text-[#1d1d1f]">
                     {card.title}
                   </h3>
-                  <p className="text-[13.5px] leading-[1.68] text-[#424245]">{card.desc}</p>
+                  <p className="text-[13.5px] leading-[1.68] text-[#3a3a3c]">{card.desc}</p>
                 </div>
               </div>
             ))}
@@ -227,10 +228,10 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Section 2: Apple Bento Grid — Pure White Cards on #f5f5f7 Stage */}
-      <section id="controls" className="border-t border-black/[0.05] bg-[#f5f5f7] py-24">
+      {/* Section 2: Apple Bento Grid — Floating Translucent Porcelain Cards on Continuous Stage */}
+      <section id="controls" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="mb-14 max-w-2xl">
+          <div className="mb-12 max-w-2xl">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Crafted Interactions
             </p>
@@ -241,8 +242,8 @@ export const App: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
             {/* Mouse & Wire Mechanics */}
-            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-7">
-              <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-sky-100/70 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-9 md:col-span-7">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-sky-200/45 blur-3xl" />
               <div className="relative">
                 <Glass
                   variant="regular"
@@ -287,8 +288,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Annotation & Card Editing */}
-            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-5">
-              <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-100/70 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-9 md:col-span-5">
+              <div className="pointer-events-none absolute -right-8 -top-8 h-52 w-52 rounded-full bg-amber-200/45 blur-3xl" />
               <div className="relative">
                 <Glass
                   variant="regular"
@@ -334,8 +335,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* Multi-Board Storage */}
-            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-5">
-              <div className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-indigo-100/60 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-9 md:col-span-5">
+              <div className="pointer-events-none absolute -left-8 -top-8 h-52 w-52 rounded-full bg-indigo-200/45 blur-3xl" />
               <div className="relative">
                 <Glass
                   variant="regular"
@@ -355,8 +356,8 @@ export const App: React.FC = () => {
             </div>
 
             {/* PNG / PDF / .canvas Export */}
-            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-7">
-              <div className="pointer-events-none absolute -right-10 -bottom-10 h-44 w-44 rounded-full bg-sky-100/70 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:p-9 md:col-span-7">
+              <div className="pointer-events-none absolute -right-8 -bottom-8 h-56 w-56 rounded-full bg-sky-200/45 blur-3xl" />
               <div className="relative">
                 <div className="mb-5 flex items-center gap-2.5">
                   <Glass
@@ -392,10 +393,10 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Setup Guide */}
-      <section id="setup" className="border-t border-black/[0.05] bg-white py-24">
+      {/* Setup Guide — Seamless Continuation */}
+      <section id="setup" className="py-20">
         <div className="mx-auto max-w-5xl px-6">
-          <div className="mb-14 text-center">
+          <div className="mb-12 text-center">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Installation
             </p>
@@ -424,7 +425,7 @@ export const App: React.FC = () => {
             ].map((step) => (
               <div
                 key={step.num}
-                className="rounded-[28px] border border-black/[0.06] bg-[#f5f5f7] p-8"
+                className="rounded-[28px] border border-black/[0.06] bg-white/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_rgba(15,23,42,0.035)] backdrop-blur-xl"
               >
                 <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-[#1d1d1f] text-sm font-semibold text-white">
                   {step.num}
@@ -440,7 +441,7 @@ export const App: React.FC = () => {
       </section>
 
       {/* Roadmap */}
-      <section className="border-t border-black/[0.06] bg-[#f5f5f7] py-20">
+      <section className="pb-24 pt-12">
         <div className="mx-auto max-w-3xl px-6">
           <div className="mb-8 text-center">
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f]">
@@ -451,7 +452,7 @@ export const App: React.FC = () => {
             </p>
           </div>
 
-          <div className="divide-y divide-black/[0.06] rounded-[26px] border border-black/[0.06] bg-white px-6 shadow-sm">
+          <div className="divide-y divide-black/[0.06] rounded-[28px] border border-black/[0.06] bg-white/90 px-6 shadow-[0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl">
             {[
               { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.0 现已发布', active: true },
               {
@@ -482,7 +483,7 @@ export const App: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-black/[0.06] bg-white py-9 text-center text-xs text-[#515154]">
+      <footer className="border-t border-black/[0.06] bg-white/70 py-9 text-center text-xs text-[#515154] backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 sm:flex-row">
           <span className="font-medium">AIFork · Margin for AI Chat · MIT License</span>
           <div className="flex items-center gap-5 font-medium">

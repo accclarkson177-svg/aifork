@@ -29,80 +29,75 @@ export const App: React.FC = () => {
 
   return (
     <div className="apple-ambient-stage min-h-screen text-[#1d1d1f]">
-      {/* Crystal-White Apple Liquid Glass Top Navigation */}
-      <header className="sticky top-3.5 z-50 px-4">
+      {/* Crystal-White Apple Liquid Glass Top Navigation — Evenly Distributed */}
+      <header className="sticky top-3 z-50 px-4">
         <Glass
           variant="regular"
-          className="mx-auto flex max-w-5xl items-center justify-between rounded-full px-4 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.06)]"
+          className="mx-auto flex max-w-[980px] items-center justify-between rounded-full px-5 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.06)]"
         >
-          <a href="#" className="flex items-center gap-2.5 pl-1">
+          <a href="#" className="flex items-center gap-2">
             <img
               src={`${import.meta.env.BASE_URL}icon.png`}
               alt="AIFork"
               className="h-7 w-7 rounded-[8px] border border-black/[0.06] shadow-sm"
             />
-            <div className="flex items-center gap-2">
-              <span className="text-[15px] font-semibold tracking-tight text-[#1d1d1f]">
-                AIFork
-              </span>
-              <span className="hidden h-3.5 w-px bg-black/15 sm:inline-block" />
-              <span className="hidden text-xs font-medium text-[#424245] sm:inline">
-                Margin for AI Chat
-              </span>
-            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-[#1d1d1f]">
+              AIFork
+            </span>
           </a>
 
-          <nav className="hidden items-center gap-7 text-[13px] font-medium text-[#1d1d1f] md:flex">
-            <a href="#studio" className="transition-colors hover:text-[#0066cc]">
-              实机体验
-            </a>
-            <a href="#cards" className="transition-colors hover:text-[#0066cc]">
-              四种卡片
-            </a>
-            <a href="#controls" className="transition-colors hover:text-[#0066cc]">
-              交互与导出
-            </a>
-            <a href="#setup" className="transition-colors hover:text-[#0066cc]">
-              安装指南
-            </a>
-          </nav>
+          <a
+            href="#studio"
+            className="hidden text-[13.5px] font-medium text-[#1d1d1f] transition-colors hover:text-[#0066cc] md:inline-block"
+          >
+            实机体验
+          </a>
+          <a
+            href="#cards"
+            className="hidden text-[13.5px] font-medium text-[#1d1d1f] transition-colors hover:text-[#0066cc] md:inline-block"
+          >
+            四种卡片
+          </a>
+          <a
+            href="#controls"
+            className="hidden text-[13.5px] font-medium text-[#1d1d1f] transition-colors hover:text-[#0066cc] md:inline-block"
+          >
+            交互与导出
+          </a>
+          <a
+            href="#setup"
+            className="hidden text-[13.5px] font-medium text-[#1d1d1f] transition-colors hover:text-[#0066cc] md:inline-block"
+          >
+            安装指南
+          </a>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden text-[13.5px] font-medium text-[#1d1d1f] transition-colors hover:text-[#0066cc] sm:inline-block"
+          >
+            GitHub
+          </a>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="glass"
-              size="sm"
-              onClick={() => window.open(REPO_URL, '_blank', 'noopener')}
-            >
-              <span className="font-medium text-[#1d1d1f]">GitHub</span>
-            </Button>
-            <Button
-              variant="filled"
-              tint="#1d1d1f"
-              size="sm"
-              icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
-              onClick={triggerDownload}
-            >
-              下载 v0.1.0
-            </Button>
-          </div>
+          <Button
+            variant="filled"
+            tint="#1d1d1f"
+            size="sm"
+            icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
+            onClick={triggerDownload}
+          >
+            下载 v0.1.0
+          </Button>
         </Glass>
       </header>
 
-      {/* Apple Keynote Hero — Crisp Contrast & Clear Positioning */}
-      <section className="mx-auto max-w-4xl px-6 pb-14 pt-16 text-center sm:pt-24">
-        <div className="mb-5 inline-flex items-center">
-          <Glass
-            variant="regular"
-            className="rounded-full px-4 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
-          >
-            <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-[#1d1d1f]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0071e3]" />
-              MARGIN FOR AI CHAT
-            </span>
-          </Glass>
-        </div>
+      {/* Apple Keynote Hero — Compact Top Rhythm & Dignified Product Subhead */}
+      <section className="mx-auto max-w-4xl px-6 pb-12 pt-8 text-center sm:pt-11">
+        <p className="mb-2.5 text-[20px] font-semibold tracking-[-0.015em] text-[#424245] sm:text-[24px]">
+          Margin for AI Chat
+        </p>
 
-        <h1 className="mx-auto mb-6 max-w-3xl text-[40px] font-semibold leading-[1.1] tracking-[-0.04em] text-[#1d1d1f] sm:text-[62px]">
+        <h1 className="mx-auto mb-5 max-w-3xl text-[40px] font-semibold leading-[1.1] tracking-[-0.04em] text-[#1d1d1f] sm:text-[58px]">
           理清每一场 AI 对话的思绪。
         </h1>
 

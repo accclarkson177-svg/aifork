@@ -1,4 +1,3 @@
-@import 'glisse/styles.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,14 +8,15 @@ html[data-theme='light'] {
   color-scheme: light;
   --lg-foreground: #1d1d1f;
   --lg-muted: rgba(29, 29, 31, 0.68);
-  --lg-glass: rgba(255, 255, 255, 0.78);
-  --lg-glass-active: rgba(245, 245, 247, 0.92);
-  --lg-surface: rgba(255, 255, 255, 0.9);
+  --lg-glass: rgba(255, 255, 255, 0.8);
+  --lg-glass-active: rgba(242, 242, 247, 0.94);
+  --lg-surface: rgba(255, 255, 255, 0.92);
   --lg-edge: rgba(0, 0, 0, 0.08);
   --lg-surface-edge: rgba(0, 0, 0, 0.08);
-  --lg-field-glass: rgba(255, 255, 255, 0.75);
-  --lg-field-glass-active: rgba(245, 245, 247, 0.92);
-  --lg-placeholder: rgba(29, 29, 31, 0.48);
+  --lg-field-glass: rgba(255, 255, 255, 0.88);
+  --lg-field-glass-active: rgba(236, 236, 242, 0.96);
+  --lg-field-outline: rgba(0, 0, 0, 0.14);
+  --lg-placeholder: rgba(29, 29, 31, 0.5);
   --lg-segment-track: rgba(118, 118, 128, 0.14);
   --lg-segment-thumb: #ffffff;
   --lg-segment-label: #1d1d1f;
@@ -36,9 +36,9 @@ html[data-theme='light'] {
 .apple-ambient-stage {
   background-color: #fbfbfd;
   background-image:
-    radial-gradient(at 20% 6%, rgba(206, 226, 255, 0.55) 0px, transparent 46%),
-    radial-gradient(at 80% 10%, rgba(248, 228, 208, 0.48) 0px, transparent 44%),
-    radial-gradient(at 50% 42%, rgba(224, 234, 252, 0.45) 0px, transparent 55%);
+    radial-gradient(at 20% 6%, rgba(206, 226, 255, 0.52) 0px, transparent 46%),
+    radial-gradient(at 80% 10%, rgba(248, 228, 208, 0.45) 0px, transparent 44%),
+    radial-gradient(at 50% 42%, rgba(224, 234, 252, 0.42) 0px, transparent 55%);
 }
 
 .canvas-light-mesh {

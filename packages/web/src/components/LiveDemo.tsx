@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Glass, Input, SegmentedControl } from 'glisse';
+import { Button, Glass, SegmentedControl } from 'glisse';
 import {
   ArrowUpRight,
   BookmarkPlus,
@@ -492,15 +492,15 @@ export const LiveDemo: React.FC = () => {
                   </div>
 
                   {selectedQuote ? (
-                    <Glass variant="regular" className="mt-5 rounded-2xl p-3.5">
-                      <div className="mb-2 flex items-center justify-between text-xs">
-                        <span className="line-clamp-1 font-medium text-[#1d1d1f]">
+                    <div className="mt-5 rounded-2xl border border-black/10 bg-[#f2f2f7] p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.06)]">
+                      <div className="mb-2.5 flex items-center justify-between text-xs">
+                        <span className="line-clamp-1 font-semibold text-[#1d1d1f]">
                           已划选：“{selectedQuote}”
                         </span>
                         <button
                           type="button"
                           onClick={() => setSelectedQuote('')}
-                          className="ml-2 shrink-0 text-[11px] text-[#86868b] hover:text-[#1d1d1f]"
+                          className="ml-2 shrink-0 text-[11px] font-medium text-[#515154] hover:text-[#1d1d1f]"
                         >
                           取消
                         </button>
@@ -508,23 +508,22 @@ export const LiveDemo: React.FC = () => {
 
                       {!askingMode ? (
                         <div className="flex flex-wrap gap-2">
-                          <Button
-                            variant="glass"
-                            size="sm"
-                            icon={<BookmarkPlus className="h-3.5 w-3.5" />}
+                          <button
+                            type="button"
                             onClick={() => spawnFromSelection('excerpt')}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/15 bg-white px-3.5 text-xs font-semibold text-[#1d1d1f] shadow-sm transition hover:bg-[#fafafa]"
                           >
-                            摘录成卡
-                          </Button>
-                          <Button
-                            variant="filled"
-                            tint="#1d1d1f"
-                            size="sm"
-                            icon={<GitBranchPlus className="h-3.5 w-3.5" />}
+                            <BookmarkPlus className="h-3.5 w-3.5 text-[#1d1d1f]" />
+                            <span>摘录成卡</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setAskingMode(true)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#1d1d1f] px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#333336]"
                           >
-                            划线追问
-                          </Button>
+                            <GitBranchPlus className="h-3.5 w-3.5 text-white" />
+                            <span>划线追问</span>
+                          </button>
                         </div>
                       ) : (
                         <form
@@ -534,27 +533,24 @@ export const LiveDemo: React.FC = () => {
                           }}
                           className="flex items-center gap-2"
                         >
-                          <div className="flex-1">
-                            <Input
-                              size="sm"
-                              value={askInput}
-                              onValueChange={setAskInput}
-                              placeholder="输入追问，回车生成追问卡…"
-                              autoFocus
-                            />
-                          </div>
-                          <Button
+                          <input
+                            type="text"
+                            value={askInput}
+                            onChange={(e) => setAskInput(e.target.value)}
+                            placeholder="输入追问，回车生成追问卡…"
+                            autoFocus
+                            className="h-8 flex-1 rounded-full border border-black/15 bg-white px-3.5 text-xs text-[#1d1d1f] placeholder:text-[#6e6e73] outline-none focus:border-[#0071e3]"
+                          />
+                          <button
                             type="submit"
-                            variant="filled"
-                            tint="#1d1d1f"
-                            size="sm"
-                            icon={<ArrowUpRight className="h-3.5 w-3.5" />}
+                            className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1d1d1f] px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#333336]"
                           >
-                            发送
-                          </Button>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-white" />
+                            <span>发送</span>
+                          </button>
                         </form>
                       )}
-                    </Glass>
+                    </div>
                   ) : (
                     <div className="mt-5 rounded-2xl bg-[#f5f5f7] px-3.5 py-2.5 text-xs leading-relaxed text-[#424245]">
                       试一试：划选上方文字点「摘录成卡」，或在右侧双击任意卡片写批注、拖四周圆点自由连线。

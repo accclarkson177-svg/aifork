@@ -7,11 +7,11 @@ export default defineConfig({
     artifactTemplate: 'aifork-{{version}}-{{browser}}.zip'
   },
   manifest: {
-    name: 'AIFork — AI 划线分支追问 & 思维导图',
+    name: 'AIFork — Margin for AI Chat',
     short_name: 'AIFork',
     description:
-      '在 ChatGPT / Gemini / Claude / DeepSeek 对话中原位划线追问，自动生成可视化分支与思维导图，100% 复用当前对话原生模型。',
-    version: '0.2.2',
+      'Margin for AI Chat：在 AI 对话旁铺开思维白板，帮助整理对话思绪。支持划词摘录、批注便签、自由连线、原位追问与导出 PNG/PDF/.canvas。',
+    version: '0.1.0',
     icons: {
       16: 'icon/16.png',
       32: 'icon/32.png',

@@ -1,22 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
-  Background,
-  ConnectionMode,
-  Controls,
-  MarkerType,
-  MiniMap,
-  ReactFlow,
-  type Connection,
-  type Edge,
-  type EdgeChange,
-  type Node,
-  type NodeChange
-} from '@xyflow/react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Download,
+  FileImage,
+  FileText,
+  FolderOpen,
+  FolderPlus,
   GitBranch,
   Import,
   LayoutGrid,
@@ -28,21 +16,30 @@ import type { MessageTurn, SiteAdapter } from '../adapters/types';
 import {
   autoArrangeCards,
   buildCleanFollowUpPrompt,
-  computeNextChildPosition,
+  computeChildPosition,
+  computeNewExcerptPosition,
   exportToObsidianCanvas,
-  loadCanvasState,
+  loadBoardSnapshot,
+  loadCustomBoardList,
   makeId,
-  saveCanvasState,
-  type CanvasCard
+  parseObsidianCanvasJson,
+  saveBoardSnapshot,
+  saveCustomBoardList,
+  type AnchorSide,
+  type BoardMeta,
+  type CanvasCard,
+  type CanvasLink
 } from '../core/canvas-store';
+import { exportBoardAsPdf, exportBoardAsPng } from '../core/export-media';
 import {
   ensureHostStyles,
   hitTestHighlightClick,
+  scrollToQuoteOrMessage,
   setHostSplitScreen,
   syncCanvasHighlights
 } from '../core/highlighter';
-import { CanvasCardNode, type CanvasCardNodeData } from './CanvasCardNode';
 import { type SelectionDraft, SelectionPopover } from './SelectionPopover';
+import { WhiteboardStage } from './WhiteboardStage';
 
 interface AppProps {
   adapter: SiteAdapter;
@@ -57,37 +54,28 @@ interface StreamingTracker {
   startedAt: number;
 }
 
-const nodeTypes = {
-  canvasCard: CanvasCardNode
-};
-
-function makeStyledEdge(source: string, target: string, isBranch = true): Edge {
-  return {
-    id: `e_${source}_${target}_${Math.random().toString(36).slice(2, 6)}`,
-    source,
-    target,
-    sourceHandle: 'right',
-    targetHandle: 'left',
-    style: {
-      stroke: isBranch ? '#1d1d1f' : '#a1a1a6',
-      strokeWidth: isBranch ? 1.8 : 1.4,
-      strokeDasharray: isBranch ? undefined : '5 4'
-    },
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color: isBranch ? '#1d1d1f' : '#a1a1a6'
-    }
-  };
-}
-
 export const App: React.FC<AppProps> = ({ adapter }) => {
   const [splitOpen, setSplitOpen] = useState(false);
   const [panelWidthVw, setPanelWidthVw] = useState(48);
-  const [convId, setConvId] = useState<string>(() => adapter.getConversationId() || 'default');
 
-  const [cards, setCards] = useState<CanvasCard[]>(() => loadCanvasState(convId).cards);
-  const [edges, setEdges] = useState<Edge[]>(() => loadCanvasState(convId).edges);
+  const [chatConvId, setChatConvId] = useState<string>(
+    () => adapter.getConversationId() || 'chatgpt-default'
+  );
+  // Active board can be EITHER the current chat's board (`chat:<convId>`) OR a user-created local topic board (`custom:<id>`)
+  const [activeBoardId, setActiveBoardId] = useState<string>(() => `chat:${chatConvId}`);
+  const [boardMeta, setBoardMeta] = useState<BoardMeta>({
+    id: `chat:${chatConvId}`,
+    name: '当前对话专属画布',
+    kind: 'chat',
+    updatedAt: Date.now()
+  });
+  const [customBoards, setCustomBoards] = useState<BoardMeta[]>([]);
+  const [boardLoaded, setBoardLoaded] = useState(false);
+
+  const [cards, setCards] = useState<CanvasCard[]>([]);
+  const [links, setLinks] = useState<CanvasLink[]>([]);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
 
   const [selectionDraft, setSelectionDraft] = useState<SelectionDraft | null>(null);
   const [popoverExpanded, setPopoverExpanded] = useState(false);
@@ -96,13 +84,95 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
 
-  const edgesRef = useRef(edges);
-  edgesRef.current = edges;
+  const linksRef = useRef(links);
+  linksRef.current = links;
 
   const popoverExpandedRef = useRef(popoverExpanded);
   popoverExpandedRef.current = popoverExpanded;
 
   const streamingTrackerRef = useRef<StreamingTracker | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleJumpToCardSource = useCallback(
+    (card: CanvasCard) => {
+      setActiveCardId(card.id);
+      const messages = adapter.getMessages();
+      scrollToQuoteOrMessage(messages, card.quote, card.sourceMessageId, (msgId) =>
+        adapter.scrollToMessage(msgId)
+      );
+    },
+    [adapter]
+  );
+
+  const handleImportCanvasFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseObsidianCanvasJson(String(reader.result || ''));
+      if (!parsed) {
+        window.alert('无法解析该 .canvas 文件，请确认格式正确。');
+        return;
+      }
+      setCards(parsed.cards);
+      setLinks(parsed.links);
+    };
+    reader.readAsText(file);
+  };
+  useEffect(() => {
+    loadCustomBoardList().then(setCustomBoards);
+  }, []);
+
+  // Load board snapshot whenever activeBoardId changes
+  useEffect(() => {
+    let cancelled = false;
+    setBoardLoaded(false);
+
+    const isCustom = activeBoardId.startsWith('custom:');
+    const customMatch = customBoards.find((b) => b.id === activeBoardId);
+    const defaultName = isCustom ? customMatch?.name || '本地主题画布' : '当前对话专属画布';
+
+    loadBoardSnapshot(activeBoardId, defaultName, isCustom ? 'custom' : 'chat').then((snap) => {
+      if (cancelled) return;
+      setBoardMeta(snap.meta);
+      setCards(snap.cards);
+      setLinks(snap.links);
+      setActiveCardId(null);
+      setEditingCardId(null);
+      setBoardLoaded(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeBoardId, customBoards]);
+
+  // Persist board snapshot automatically to chrome.storage.local + localStorage
+  useEffect(() => {
+    if (!boardLoaded) return;
+    saveBoardSnapshot({
+      meta: boardMeta,
+      cards,
+      links
+    });
+  }, [boardLoaded, boardMeta, cards, links]);
+
+  // Follow ChatGPT URL conversation switches ONLY if user is currently on a per-chat board
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const nextConv = adapter.getConversationId() || 'chatgpt-default';
+      if (nextConv !== chatConvId) {
+        setChatConvId(nextConv);
+        if (activeBoardId.startsWith('chat:')) {
+          setActiveBoardId(`chat:${nextConv}`);
+          streamingTrackerRef.current = null;
+        }
+      }
+    }, 800);
+    return () => window.clearInterval(timer);
+  }, [adapter, chatConvId, activeBoardId]);
 
   // Sync split-screen CSS push on host ChatGPT page
   useEffect(() => {
@@ -112,28 +182,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     };
   }, [splitOpen, panelWidthVw]);
 
-  // Reload canvas state if user navigates to another ChatGPT conversation URL
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const currentId = adapter.getConversationId() || 'default';
-      if (currentId !== convId) {
-        setConvId(currentId);
-        const loaded = loadCanvasState(currentId);
-        setCards(loaded.cards);
-        setEdges(loaded.edges);
-        setActiveCardId(null);
-        streamingTrackerRef.current = null;
-      }
-    }, 800);
-    return () => window.clearInterval(timer);
-  }, [adapter, convId]);
-
-  // Persist canvas state whenever cards or edges change
-  useEffect(() => {
-    saveCanvasState(convId, { cards, edges });
-  }, [convId, cards, edges]);
-
-  // Sync wave highlights in left-side ChatGPT text
+  // Sync wave highlights & streaming reply
   const syncDomAndStream = useCallback(() => {
     ensureHostStyles();
     const messages = adapter.getMessages();
@@ -142,7 +191,6 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
     syncCanvasHighlights(messages, cardsRef.current, activeCardId);
 
-    // Live stream sync for an active forked branch card
     const tracker = streamingTrackerRef.current;
     if (!tracker) return;
 
@@ -161,12 +209,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         setCards((prev) =>
           prev.map((c) =>
             c.id === tracker.cardId
-              ? {
-                  ...c,
-                  content: latestText,
-                  answerTurnId: newAssistant.id,
-                  status: 'streaming'
-                }
+              ? { ...c, content: latestText, answerTurnId: newAssistant.id, status: 'streaming' }
               : c
           )
         );
@@ -176,12 +219,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           setCards((prev) =>
             prev.map((c) =>
               c.id === tracker.cardId
-                ? {
-                    ...c,
-                    content: latestText,
-                    answerTurnId: newAssistant.id,
-                    status: 'done'
-                  }
+                ? { ...c, content: latestText, answerTurnId: newAssistant.id, status: 'done' }
                 : c
             )
           );
@@ -189,7 +227,6 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         }
       }
     } else if (Date.now() - tracker.startedAt > 90000) {
-      // Safety timeout after 90s
       setCards((prev) =>
         prev.map((c) => (c.id === tracker.cardId ? { ...c, status: 'done' } : c))
       );
@@ -224,7 +261,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     };
   }, [syncDomAndStream]);
 
-  // Selection & highlight click listener on host page
+  // Selection & highlight click listener on host ChatGPT page
   useEffect(() => {
     const evaluateSelection = () => {
       if (popoverExpandedRef.current) return;
@@ -242,9 +279,9 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       }
 
       const range = sel.getRangeAt(0);
-      const composedCheck =
+      const anchorEl =
         sel.anchorNode instanceof HTMLElement ? sel.anchorNode : sel.anchorNode?.parentElement;
-      if (composedCheck?.closest('aifork-shadow-ui')) {
+      if (anchorEl?.closest('aifork-shadow-ui')) {
         return;
       }
 
@@ -320,103 +357,30 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     };
   }, [adapter]);
 
-  // Helper: Find or auto-create a parent QA card on canvas for a given messageId so every fork visibly branches!
-  const ensureParentCardForMessage = useCallback(
-    (
-      messageId: string,
-      currentCards: CanvasCard[],
-      currentEdges: Edge[]
-    ): { parentCard: CanvasCard | undefined; nextCards: CanvasCard[]; nextEdges: Edge[] } => {
-      const existing = currentCards.find(
-        (c) => c.sourceMessageId === messageId || c.answerTurnId === messageId
-      );
-      if (existing) {
-        return { parentCard: existing, nextCards: currentCards, nextEdges: currentEdges };
-      }
+  // Pure MarginNote Excerpt ("摘录成卡" — clean independent card, ZERO bogus auto-wiring!)
+  const handleExcerptToCanvas = useCallback((params: { messageId: string; quote: string }) => {
+    const pos = computeNewExcerptPosition(cardsRef.current);
+    const excerptCard: CanvasCard = {
+      id: makeId('exc'),
+      kind: 'excerpt',
+      color: 'amber',
+      title: '',
+      content: '',
+      quote: params.quote,
+      sourceMessageId: params.messageId,
+      status: 'done',
+      position: pos
+    };
 
-      const messages = adapter.getMessages();
-      const idx = messages.findIndex((m) => m.id === messageId);
-      if (idx === -1) {
-        return { parentCard: undefined, nextCards: currentCards, nextEdges: currentEdges };
-      }
+    setCards((prev) => [...prev, excerptCard]);
+    setActiveCardId(excerptCard.id);
+    setSelectionDraft(null);
+    setPopoverExpanded(false);
+    setSplitOpen(true);
+    window.getSelection()?.removeAllRanges();
+  }, []);
 
-      const targetTurn = messages[idx];
-      const pairedUser: MessageTurn | null =
-        targetTurn.role === 'assistant' && idx > 0 && messages[idx - 1].role === 'user'
-          ? messages[idx - 1]
-          : targetTurn.role === 'user'
-            ? targetTurn
-            : null;
-      const pairedAssistant: MessageTurn | null =
-        targetTurn.role === 'assistant'
-          ? targetTurn
-          : idx + 1 < messages.length && messages[idx + 1].role === 'assistant'
-            ? messages[idx + 1]
-            : null;
-
-      const maxY = currentCards.reduce((acc, c) => Math.max(acc, c.position.y), -140);
-      const rootCard: CanvasCard = {
-        id: makeId('qa'),
-        kind: 'qa',
-        color: 'sky',
-        title: pairedUser
-          ? pairedUser.text.slice(0, 90)
-          : `原对话片段`,
-        content: pairedAssistant ? pairedAssistant.text : targetTurn.text,
-        sourceMessageId: targetTurn.id,
-        answerTurnId: pairedAssistant?.id,
-        status: 'done',
-        position: { x: 40, y: maxY + 190 }
-      };
-
-      return {
-        parentCard: rootCard,
-        nextCards: [...currentCards, rootCard],
-        nextEdges: currentEdges
-      };
-    },
-    [adapter]
-  );
-
-  // Action 1: Pure MarginNote Excerpt ("摘录成卡" — no message sent!)
-  const handleExcerptToCanvas = useCallback(
-    (params: { messageId: string; quote: string }) => {
-      const { parentCard, nextCards, nextEdges } = ensureParentCardForMessage(
-        params.messageId,
-        cardsRef.current,
-        edgesRef.current
-      );
-
-      const pos = computeNextChildPosition(parentCard, nextCards);
-      const excerptCard: CanvasCard = {
-        id: makeId('exc'),
-        kind: 'excerpt',
-        color: 'amber',
-        title: '重点摘录（双击可写批注）',
-        content: '',
-        quote: params.quote,
-        sourceMessageId: params.messageId,
-        status: 'done',
-        position: pos
-      };
-
-      const finalCards = [...nextCards, excerptCard];
-      const finalEdges = parentCard
-        ? [...nextEdges, makeStyledEdge(parentCard.id, excerptCard.id, true)]
-        : nextEdges;
-
-      setCards(finalCards);
-      setEdges(finalEdges);
-      setActiveCardId(excerptCard.id);
-      setSelectionDraft(null);
-      setPopoverExpanded(false);
-      setSplitOpen(true);
-      window.getSelection()?.removeAllRanges();
-    },
-    [ensureParentCardForMessage]
-  );
-
-  // Action 2: Highlight Fork Ask ("划线追问" — clean natural prompt + sprouted streaming child card!)
+  // Highlight Fork Ask ("划线追问")
   const handleCreateBranchFromSelection = useCallback(
     async (params: { messageId: string; quote: string; question: string }) => {
       const beforeMessages = adapter.getMessages();
@@ -424,13 +388,40 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         beforeMessages.filter((m) => m.role === 'assistant').map((m) => m.id)
       );
 
-      const { parentCard, nextCards, nextEdges } = ensureParentCardForMessage(
-        params.messageId,
-        cardsRef.current,
-        edgesRef.current
+      // Only link to an existing QA/Branch parent card for that turn (NEVER link to a random sibling excerpt!)
+      let parentCard = cardsRef.current.find(
+        (c) =>
+          (c.kind === 'qa' || c.kind === 'branch') &&
+          (c.sourceMessageId === params.messageId || c.answerTurnId === params.messageId)
       );
 
-      const pos = computeNextChildPosition(parentCard, nextCards);
+      const nextCards = [...cardsRef.current];
+      const nextLinks = [...linksRef.current];
+
+      if (!parentCard) {
+        const idx = beforeMessages.findIndex((m) => m.id === params.messageId);
+        if (idx !== -1) {
+          const targetTurn = beforeMessages[idx];
+          const pairedUser: MessageTurn | null =
+            targetTurn.role === 'assistant' && idx > 0 && beforeMessages[idx - 1].role === 'user'
+              ? beforeMessages[idx - 1]
+              : null;
+          parentCard = {
+            id: makeId('qa'),
+            kind: 'qa',
+            color: 'sky',
+            title: pairedUser ? pairedUser.text.slice(0, 90) : '原对话节点',
+            content: targetTurn.text,
+            sourceMessageId: targetTurn.id,
+            answerTurnId: targetTurn.id,
+            status: 'done',
+            position: computeNewExcerptPosition(nextCards)
+          };
+          nextCards.push(parentCard);
+        }
+      }
+
+      const pos = computeChildPosition(parentCard, nextCards);
       const branchCard: CanvasCard = {
         id: makeId('br'),
         kind: 'branch',
@@ -443,6 +434,17 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         position: pos
       };
 
+      nextCards.push(branchCard);
+      if (parentCard) {
+        nextLinks.push({
+          id: makeId('lnk'),
+          source: parentCard.id,
+          sourceSide: 'right',
+          target: branchCard.id,
+          targetSide: 'left'
+        });
+      }
+
       streamingTrackerRef.current = {
         cardId: branchCard.id,
         baselineAssistantIds: baselineIds,
@@ -452,10 +454,8 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         startedAt: Date.now()
       };
 
-      setCards([...nextCards, branchCard]);
-      if (parentCard) {
-        setEdges([...nextEdges, makeStyledEdge(parentCard.id, branchCard.id, true)]);
-      }
+      setCards(nextCards);
+      setLinks(nextLinks);
       setActiveCardId(branchCard.id);
       setSelectionDraft(null);
       setPopoverExpanded(false);
@@ -465,10 +465,10 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       const cleanPrompt = buildCleanFollowUpPrompt(params.quote, params.question);
       await adapter.sendPrompt(cleanPrompt);
     },
-    [adapter, ensureParentCardForMessage]
+    [adapter]
   );
 
-  // Action 3: Fork Ask directly from ANY existing card on the Canvas!
+  // Fork Ask from an existing card on the whiteboard
   const handleForkFromCard = useCallback(
     async (parentCard: CanvasCard, question: string) => {
       const beforeMessages = adapter.getMessages();
@@ -478,7 +478,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
       const contextSnippet =
         parentCard.quote || parentCard.title || parentCard.content.slice(0, 100);
-      const pos = computeNextChildPosition(parentCard, cardsRef.current);
+      const pos = computeChildPosition(parentCard, cardsRef.current);
 
       const childCard: CanvasCard = {
         id: makeId('br'),
@@ -501,7 +501,16 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       };
 
       setCards((prev) => [...prev, childCard]);
-      setEdges((prev) => [...prev, makeStyledEdge(parentCard.id, childCard.id, true)]);
+      setLinks((prev) => [
+        ...prev,
+        {
+          id: makeId('lnk'),
+          source: parentCard.id,
+          sourceSide: 'right',
+          target: childCard.id,
+          targetSide: 'left'
+        }
+      ]);
       setActiveCardId(childCard.id);
 
       const cleanPrompt = buildCleanFollowUpPrompt(contextSnippet, question);
@@ -510,15 +519,14 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     [adapter]
   );
 
-  // Action 4: Import all Q&A turns from left ChatGPT conversation onto Canvas
   const handleImportAllTurns = useCallback(() => {
     const messages = adapter.getMessages();
     if (messages.length === 0) return;
 
     const nextCards = [...cardsRef.current];
-    const nextEdges = [...edgesRef.current];
+    const nextLinks = [...linksRef.current];
     let prevMainCardId: string | null = null;
-    let cursorY = nextCards.reduce((acc, c) => Math.max(acc, c.position.y), -160) + 190;
+    let cursorY = nextCards.reduce((acc, c) => Math.max(acc, c.position.y), -140) + 190;
 
     let i = 0;
     while (i < messages.length) {
@@ -532,7 +540,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       const turnKey = next ? next.id : cur.id;
 
       const existing = nextCards.find(
-        (c) => c.sourceMessageId === turnKey || c.answerTurnId === turnKey
+        (c) => c.kind === 'qa' && (c.sourceMessageId === turnKey || c.answerTurnId === turnKey)
       );
       if (existing) {
         prevMainCardId = existing.id;
@@ -546,12 +554,19 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           sourceMessageId: turnKey,
           answerTurnId: next?.id,
           status: 'done',
-          position: { x: 40, y: cursorY }
+          position: { x: 60, y: cursorY }
         };
-        cursorY += 200;
+        cursorY += 195;
         nextCards.push(qaCard);
         if (prevMainCardId) {
-          nextEdges.push(makeStyledEdge(prevMainCardId, qaCard.id, false));
+          nextLinks.push({
+            id: makeId('lnk'),
+            source: prevMainCardId,
+            sourceSide: 'bottom',
+            target: qaCard.id,
+            targetSide: 'top',
+            dashed: true
+          });
         }
         prevMainCardId = qaCard.id;
       }
@@ -560,23 +575,76 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     }
 
     setCards(nextCards);
-    setEdges(nextEdges);
+    setLinks(nextLinks);
   }, [adapter]);
 
-  // Action 5: Add custom Obsidian-style Note Card
   const handleAddNoteCard = useCallback(() => {
-    const maxY = cardsRef.current.reduce((acc, c) => Math.max(acc, c.position.y), -80);
+    const pos = computeNewExcerptPosition(cardsRef.current);
     const note: CanvasCard = {
       id: makeId('note'),
       kind: 'note',
       color: 'violet',
-      title: '思考便签（双击编辑）',
-      content: '在这里写下你的推导总结或疑问…',
+      title: '',
+      content: '',
       status: 'done',
-      position: { x: 200, y: maxY + 150 }
+      position: pos
     };
     setCards((prev) => [...prev, note]);
     setActiveCardId(note.id);
+    setEditingCardId(note.id);
+  }, []);
+
+  const handleCreateCustomBoard = async () => {
+    const name = window.prompt('新建本地独立画布（可跨多个不同对话收集卡片）：', '我的知识整理白板');
+    if (!name || !name.trim()) return;
+    const newMeta: BoardMeta = {
+      id: `custom:${makeId('brd')}`,
+      name: name.trim(),
+      kind: 'custom',
+      updatedAt: Date.now()
+    };
+    const nextList = [newMeta, ...customBoards];
+    setCustomBoards(nextList);
+    await saveCustomBoardList(nextList);
+    setActiveBoardId(newMeta.id);
+  };
+
+  const handleAddLink = useCallback(
+    (source: string, sourceSide: AnchorSide, target: string, targetSide: AnchorSide) => {
+      if (source === target) return;
+      setLinks((prev) => {
+        if (
+          prev.some(
+            (l) =>
+              l.source === source &&
+              l.target === target &&
+              l.sourceSide === sourceSide &&
+              l.targetSide === targetSide
+          )
+        ) {
+          return prev;
+        }
+        return [
+          ...prev,
+          {
+            id: makeId('lnk'),
+            source,
+            sourceSide,
+            target,
+            targetSide
+          }
+        ];
+      });
+    },
+    []
+  );
+
+  const handleDeleteLink = useCallback((linkId: string) => {
+    setLinks((prev) => prev.filter((l) => l.id !== linkId));
+  }, []);
+
+  const handleMoveCard = useCallback((cardId: string, pos: { x: number; y: number }) => {
+    setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, position: pos } : c)));
   }, []);
 
   const handleUpdateCard = useCallback((cardId: string, patch: Partial<CanvasCard>) => {
@@ -585,74 +653,8 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
   const handleDeleteCard = useCallback((cardId: string) => {
     setCards((prev) => prev.filter((c) => c.id !== cardId));
-    setEdges((prev) => prev.filter((e) => e.source !== cardId && e.target !== cardId));
-  }, []);
-
-  // React Flow controlled handlers for smooth dragging & manual wire connecting
-  const flowNodes: Node<CanvasCardNodeData>[] = useMemo(
-    () =>
-      cards.map((card) => ({
-        id: card.id,
-        type: 'canvasCard',
-        position: card.position,
-        data: {
-          card,
-          isActive: card.id === activeCardId,
-          isStreamingGlobal: isStreaming,
-          onSelect: setActiveCardId,
-          onUpdate: handleUpdateCard,
-          onDelete: handleDeleteCard,
-          onJumpToSource: (msgId) => adapter.scrollToMessage(msgId),
-          onForkAsk: handleForkFromCard
-        }
-      })),
-    [
-      cards,
-      activeCardId,
-      isStreaming,
-      handleUpdateCard,
-      handleDeleteCard,
-      adapter,
-      handleForkFromCard
-    ]
-  );
-
-  const handleNodesChange = useCallback((changes: NodeChange<Node<CanvasCardNodeData>>[]) => {
-    setCards((prevCards) => {
-      const dummyNodes: Node<CanvasCardNodeData>[] = prevCards.map((c) => ({
-        id: c.id,
-        type: 'canvasCard',
-        position: c.position,
-        data: {} as CanvasCardNodeData
-      }));
-      const updated = applyNodeChanges(changes, dummyNodes);
-      const posMap = new Map(updated.map((n) => [n.id, n.position]));
-      const survivingIds = new Set(updated.map((n) => n.id));
-      return prevCards
-        .filter((c) => survivingIds.has(c.id))
-        .map((c) => ({
-          ...c,
-          position: posMap.get(c.id) || c.position
-        }));
-    });
-  }, []);
-
-  const handleEdgesChange = useCallback((changes: EdgeChange[]) => {
-    setEdges((nds) => applyEdgeChanges(changes, nds));
-  }, []);
-
-  const handleConnect = useCallback((connection: Connection) => {
-    if (!connection.source || !connection.target) return;
-    setEdges((eds) =>
-      addEdge(
-        {
-          ...connection,
-          style: { stroke: '#1d1d1f', strokeWidth: 1.8 },
-          markerEnd: { type: MarkerType.ArrowClosed, color: '#1d1d1f' }
-        },
-        eds
-      )
-    );
+    setLinks((prev) => prev.filter((l) => l.source !== cardId && l.target !== cardId));
+    setEditingCardId((prev) => (prev === cardId ? null : prev));
   }, []);
 
   // Drag-to-resize split divider
@@ -672,8 +674,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   };
 
   return (
-    <div className="font-sans text-slate-100">
-      {/* Floating Selection Toolbar (Excerpt + Highlight Ask) */}
+    <div className="font-sans text-[#1d1d1f]">
       <SelectionPopover
         draft={selectionDraft}
         expanded={popoverExpanded}
@@ -687,18 +688,17 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         onSubmitNewBranch={handleCreateBranchFromSelection}
       />
 
-      {/* Bottom-Right Launcher Pill when Split Screen is closed */}
       {!splitOpen && (
         <button
           type="button"
           onClick={() => setSplitOpen(true)}
           style={{ position: 'fixed', right: '20px', bottom: '88px', zIndex: 2147483640 }}
-          className="group flex items-center gap-2 rounded-full border border-black/10 bg-white/88 px-4 py-2 text-xs font-medium text-[#1d1d1f] shadow-[0_8px_28px_rgba(0,0,0,0.14)] ring-1 ring-white/70 backdrop-blur-2xl transition hover:bg-white"
+          className="group flex items-center gap-2 rounded-full border border-black/10 bg-white/95 px-4 py-2 text-xs font-semibold text-[#1d1d1f] shadow-[0_8px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/80 backdrop-blur-2xl transition hover:bg-white"
           title="开启左右并排思维白板"
         >
           <GitBranch className="h-3.5 w-3.5 text-[#1d1d1f]" />
           <span>AIFork 白板</span>
-          <span className="text-[10px] text-[#86868b]">v0.2.2</span>
+          <span className="text-[10px] text-[#6e6e73]">v0.1.0</span>
           {cards.length > 0 && (
             <span className="rounded-full bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {cards.length}
@@ -707,7 +707,6 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         </button>
       )}
 
-      {/* MarginNote True Split-Screen Right Workspace */}
       {splitOpen && (
         <aside
           style={{
@@ -720,23 +719,39 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           }}
           className="flex flex-col border-l border-black/[0.08] bg-[#f5f5f7] text-[#1d1d1f] shadow-2xl"
         >
-          {/* Draggable Split Divider Handle on Left Edge */}
+          {/* Draggable Split Divider */}
           <div
             onMouseDown={startResizeSplit}
             title="左右拖动调节分屏宽度"
-            style={{ position: 'absolute', top: 0, bottom: 0, left: '-4px', width: '8px', zIndex: 30 }}
+            style={{ position: 'absolute', top: 0, bottom: 0, left: '-4px', width: '8px', zIndex: 50 }}
             className="cursor-col-resize transition hover:bg-black/15"
           />
 
-          {/* Top Canvas Toolbar */}
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-white/85 px-3.5 py-2.5 backdrop-blur-xl">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-tight text-[#1d1d1f]">
-                AIFork 白板
-              </span>
-              <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] text-[#6e6e73]">
-                v0.2.2
-              </span>
+          {/* Top Toolbar with Board Switcher */}
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-white/95 px-3.5 py-2.5 backdrop-blur-xl">
+            <div className="flex items-center gap-1.5">
+              <select
+                value={activeBoardId}
+                onChange={(e) => setActiveBoardId(e.target.value)}
+                className="max-w-[175px] cursor-pointer rounded-full border border-black/10 bg-[#f5f5f7] px-2.5 py-1 text-[11.5px] font-semibold text-[#1d1d1f] outline-none hover:bg-black/[0.06]"
+                title="切换当前对话专属画布或本地跨对话独立画布"
+              >
+                <option value={`chat:${chatConvId}`}>📌 当前对话专属画布</option>
+                {customBoards.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    🗂 {b.name}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleCreateCustomBoard}
+                className="rounded-full border border-black/[0.08] bg-white p-1.5 text-[#6e6e73] shadow-sm transition hover:bg-black/[0.04] hover:text-[#1d1d1f]"
+                title="新建跨对话通用的本地独立画布"
+              >
+                <FolderPlus className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -754,7 +769,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
                 type="button"
                 onClick={handleAddNoteCard}
                 className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
-                title="新建一张空白思考便签卡片"
+                title="新建空白便签卡片并立即进入编辑"
               >
                 <StickyNote className="h-3 w-3 text-[#6e6e73]" />
                 <span>+ 便签</span>
@@ -762,37 +777,78 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
               <button
                 type="button"
-                onClick={() => setCards((prev) => autoArrangeCards(prev, edgesRef.current))}
+                onClick={() => setCards((prev) => autoArrangeCards(prev, linksRef.current))}
                 className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
-                title="一键整理成树状思维导图排版"
+                title="按当前连线关系自动整理树状排版"
               >
                 <LayoutGrid className="h-3 w-3 text-[#6e6e73]" />
                 <span>自动排版</span>
               </button>
 
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".canvas,.json"
+                onChange={handleImportCanvasFile}
+                className="hidden"
+              />
               <button
                 type="button"
-                onClick={() => exportToObsidianCanvas(cards, edges, convId)}
-                disabled={cards.length === 0}
-                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04] disabled:opacity-40"
-                title="导出为 Obsidian 原生支持的 .canvas 白板文件"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
+                title="打开保存在本地硬盘的 .canvas 画布文件"
               >
-                <Download className="h-3 w-3 text-[#6e6e73]" />
-                <span>.canvas</span>
+                <FolderOpen className="h-3 w-3 text-[#6e6e73]" />
+                <span>打开</span>
               </button>
+
+              {/* One-click Export Group in Top-Right Toolbar: PNG / PDF / .canvas */}
+              <div className="flex items-center rounded-full border border-black/10 bg-[#f5f5f7] p-0.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => exportBoardAsPng(cards, links, boardMeta.name)}
+                  disabled={cards.length === 0}
+                  className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#1d1d1f] transition hover:bg-white hover:shadow-sm disabled:opacity-35"
+                  title="一键导出全画布高清 PNG 图片到本地"
+                >
+                  <FileImage className="h-3 w-3 text-[#0071e3]" />
+                  <span>PNG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportBoardAsPdf(cards, links, boardMeta.name)}
+                  disabled={cards.length === 0}
+                  className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#1d1d1f] transition hover:bg-white hover:shadow-sm disabled:opacity-35"
+                  title="一键导出全画布单页高清 PDF 文档到本地"
+                >
+                  <FileText className="h-3 w-3 text-[#1d1d1f]" />
+                  <span>PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportToObsidianCanvas(cards, links, boardMeta.name)}
+                  disabled={cards.length === 0}
+                  className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[#6e6e73] transition hover:bg-white hover:text-[#1d1d1f] hover:shadow-sm disabled:opacity-35"
+                  title="保存为本地 .canvas 源文件（Obsidian 兼容）"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>.canvas</span>
+                </button>
+              </div>
 
               {cards.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('确定清空当前对话的白板卡片吗？（左侧聊天记录不受影响）')) {
+                    if (window.confirm(`确定清空「${boardMeta.name}」中的所有卡片吗？`)) {
                       setCards([]);
-                      setEdges([]);
+                      setLinks([]);
                       setActiveCardId(null);
+                      setEditingCardId(null);
                     }
                   }}
                   className="rounded-full p-1.5 text-[#86868b] hover:bg-red-500/10 hover:text-red-600"
-                  title="清空当前白板"
+                  title="清空当前画布"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -802,77 +858,74 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
                 type="button"
                 onClick={() => setSplitOpen(false)}
                 className="rounded-full p-1.5 text-[#86868b] hover:bg-black/[0.06] hover:text-[#1d1d1f]"
-                title="关闭分屏（恢复 ChatGPT 全屏）"
+                title="收起白板"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </header>
 
-          {/* Main Infinite Canvas Area */}
-          <div className="relative min-h-0 flex-1 bg-[#f5f5f7]">
-            {cards.length === 0 ? (
-              <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
-                <div className="pointer-events-auto max-w-sm rounded-[26px] border border-black/[0.06] bg-white/88 p-7 shadow-[0_12px_36px_rgba(0,0,0,0.06)] backdrop-blur-2xl">
-                  <h3 className="mb-2 text-sm font-semibold tracking-tight text-[#1d1d1f]">
-                    并排思维白板
-                  </h3>
-                  <ul className="mb-5 space-y-1.5 text-left text-xs leading-relaxed text-[#6e6e73]">
-                    <li>1. 左屏划选词句，选择「摘录成卡」或「划线追问」。</li>
-                    <li>2. 点击上方「导入对话」，将现有问答转为卡片链。</li>
-                    <li>3. 任意拖拽摆放、拖动卡片边缘圆点自由连线。</li>
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={handleImportAllTurns}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#1d1d1f] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#333336]"
-                  >
-                    <Import className="h-3.5 w-3.5" />
-                    <span>导入左侧现有对话</span>
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            <ReactFlow
-              nodes={flowNodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              connectionMode={ConnectionMode.Loose}
-              onNodesChange={handleNodesChange}
-              onEdgesChange={handleEdgesChange}
-              onConnect={handleConnect}
-              onEdgeDoubleClick={(_, edge) =>
-                setEdges((eds) => eds.filter((e) => e.id !== edge.id))
+          {/* Native PointerCapture Infinite Whiteboard */}
+          <div className="relative min-h-0 flex-1">
+            <WhiteboardStage
+              cards={cards}
+              links={links}
+              activeCardId={activeCardId}
+              editingCardId={editingCardId}
+              isStreamingGlobal={isStreaming}
+              onSelectCard={setActiveCardId}
+              onStartEditCard={setEditingCardId}
+              onUpdateCard={handleUpdateCard}
+              onMoveCard={handleMoveCard}
+              onDeleteCard={handleDeleteCard}
+              onAddLink={handleAddLink}
+              onDeleteLink={handleDeleteLink}
+              onJumpToSource={handleJumpToCardSource}
+              onForkAskCard={handleForkFromCard}
+              emptyOverlay={
+                cards.length === 0 ? (
+                  <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-8 text-center">
+                    <div
+                      onPointerDown={(e) => e.stopPropagation()}
+                      className="pointer-events-auto max-w-sm rounded-[24px] border border-black/[0.08] bg-white/95 p-6 shadow-[0_12px_36px_rgba(0,0,0,0.08)]"
+                    >
+                      <h3 className="mb-2 text-sm font-semibold text-[#1d1d1f]">
+                        {boardMeta.name}
+                      </h3>
+                      <ul className="mb-4 space-y-1.5 text-left text-xs leading-relaxed text-[#6e6e73]">
+                        <li>• 左屏划选句子点「摘录成卡」，生成干净的独立摘录卡片。</li>
+                        <li>• <strong>左键拖卡片圆点</strong>连线；<strong>双击卡片</strong>直接写批注。</li>
+                        <li>• <strong>右键按住拖动</strong>平移画布；<strong>鼠标滚轮</strong>无级缩放。</li>
+                      </ul>
+                      <div className="flex justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleAddNoteCard}
+                          className="rounded-full border border-black/10 bg-[#f5f5f7] px-3.5 py-1.5 text-xs font-medium text-[#1d1d1f] hover:bg-black/[0.06]"
+                        >
+                          + 新建空白卡片
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleImportAllTurns}
+                          className="rounded-full bg-[#1d1d1f] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#333336]"
+                        >
+                          导入左侧对话
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null
               }
-              fitView={cards.length > 0 && cards.length <= 3}
-              fitViewOptions={{ padding: 0.25 }}
-              minZoom={0.2}
-              maxZoom={1.8}
-              deleteKeyCode={['Backspace', 'Delete']}
-              proOptions={{ hideAttribution: true }}
-            >
-              <Background color="#d2d2d7" gap={20} />
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(n) => {
-                  const c = (n.data as CanvasCardNodeData | undefined)?.card?.color;
-                  if (c === 'sky') return '#0071e3';
-                  if (c === 'amber') return '#d97706';
-                  if (c === 'violet') return '#4f46e5';
-                  return '#1d1d1f';
-                }}
-                className="!rounded-2xl !border !border-black/[0.08] !bg-white/90"
-              />
-              <Controls className="!rounded-2xl !border-black/[0.08] !bg-white/90 !shadow-sm [&>button]:!border-black/[0.06] [&>button]:!bg-transparent [&>button]:!fill-[#1d1d1f] [&>button:hover]:!bg-black/[0.04]" />
-            </ReactFlow>
+            />
           </div>
 
-          {/* Bottom Helper Status Bar */}
-          <footer className="flex items-center justify-between border-t border-black/[0.06] bg-white/85 px-3.5 py-1.5 text-[11px] text-[#86868b] backdrop-blur">
-            <span>拖中线调分屏宽度 · 拖卡片圆点自由连线 · 双击连线删除</span>
-            <span>{cards.length} 张卡片 · 已自动保存</span>
+          {/* Clear Mouse Controls Legend & Storage Indicator */}
+          <footer className="flex items-center justify-between border-t border-black/[0.06] bg-white/95 px-3.5 py-1.5 text-[11px] text-[#6e6e73]">
+            <span>左键拖圆点连线 · 右键拖动平移 · 滚轮缩放 · 点连线可删</span>
+            <span>
+              {cards.length} 卡 / {links.length} 线 · 本地扩展独立保存 (v0.1.0)
+            </span>
           </footer>
         </aside>
       )}

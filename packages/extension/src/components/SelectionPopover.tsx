@@ -77,7 +77,7 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
       onClick={(e) => e.stopPropagation()}
     >
       {!expanded ? (
-        <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/88 p-1 text-[#1d1d1f] shadow-[0_10px_32px_rgba(0,0,0,0.16)] ring-1 ring-white/60 backdrop-blur-2xl">
+        <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white/95 p-1 text-[#1d1d1f] shadow-[0_10px_32px_rgba(0,0,0,0.25)] ring-1 ring-white/80 backdrop-blur-2xl">
           <button
             type="button"
             onMouseDown={(e) => {
@@ -107,7 +107,7 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
           </button>
         </div>
       ) : (
-        <div className="w-[336px] rounded-[22px] border border-black/10 bg-white/92 p-3.5 text-[#1d1d1f] shadow-[0_20px_50px_rgba(0,0,0,0.18)] ring-1 ring-white/70 backdrop-blur-2xl">
+        <div className="w-[336px] rounded-[22px] border border-black/10 bg-white/95 p-3.5 text-[#1d1d1f] shadow-[0_20px_50px_rgba(0,0,0,0.28)] ring-1 ring-white/80 backdrop-blur-2xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold tracking-tight text-[#1d1d1f]">
               新建分叉追问

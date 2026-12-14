@@ -1,5 +1,4 @@
 @import 'glisse/styles.css';
-@import '@xyflow/react/dist/style.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

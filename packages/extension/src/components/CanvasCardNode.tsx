@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
@@ -11,17 +10,25 @@ import {
   Pencil,
   Trash2
 } from 'lucide-react';
-import type { CanvasCard, CardColor } from '../core/canvas-store';
+import type { AnchorSide, CanvasCard, CardColor } from '../core/canvas-store';
 
-export interface CanvasCardNodeData extends Record<string, unknown> {
+interface WhiteboardCardProps {
   card: CanvasCard;
   isActive: boolean;
+  isDropTarget: boolean;
+  snapSide: AnchorSide | null;
+  isEditing: boolean;
   isStreamingGlobal: boolean;
-  onSelect: (cardId: string) => void;
-  onUpdate: (cardId: string, patch: Partial<CanvasCard>) => void;
-  onDelete: (cardId: string) => void;
-  onJumpToSource: (messageId: string) => void;
-  onForkAsk: (parentCard: CanvasCard, question: string) => void;
+  zoom: number;
+  registerCardEl: (id: string, el: HTMLDivElement | null) => void;
+  onSelect: (id: string) => void;
+  onStartEdit: (id: string | null) => void;
+  onUpdate: (id: string, patch: Partial<CanvasCard>) => void;
+  onDelete: (id: string) => void;
+  onJumpToSource: (card: CanvasCard) => void;
+  onForkAsk: (card: CanvasCard, question: string) => void;
+  onMoveCard: (id: string, pos: { x: number; y: number }) => void;
+  onStartWireDrag: (cardId: string, side: AnchorSide, e: React.PointerEvent) => void;
 }
 
 const COLOR_STYLES: Record<
@@ -29,26 +36,26 @@ const COLOR_STYLES: Record<
   { border: string; activeRing: string; badgeBg: string; dot: string }
 > = {
   sky: {
-    border: 'border-black/[0.08] hover:border-black/20',
-    activeRing: 'border-[#0071e3]/50 ring-2 ring-[#0071e3]/15',
+    border: 'border-black/10 hover:border-black/25',
+    activeRing: 'border-[#0071e3] ring-2 ring-[#0071e3]/20',
     badgeBg: 'bg-[#0071e3]/10 text-[#0071e3]',
     dot: 'bg-[#0071e3]'
   },
   emerald: {
-    border: 'border-black/[0.08] hover:border-black/20',
-    activeRing: 'border-[#1d1d1f]/40 ring-2 ring-black/10',
+    border: 'border-black/10 hover:border-black/25',
+    activeRing: 'border-[#1d1d1f]/65 ring-2 ring-black/10',
     badgeBg: 'bg-black/[0.06] text-[#1d1d1f]',
     dot: 'bg-[#1d1d1f]'
   },
   amber: {
-    border: 'border-black/[0.08] hover:border-black/20',
-    activeRing: 'border-amber-500/50 ring-2 ring-amber-500/15',
-    badgeBg: 'bg-amber-500/12 text-amber-700',
+    border: 'border-black/10 hover:border-black/25',
+    activeRing: 'border-amber-500 ring-2 ring-amber-500/20',
+    badgeBg: 'bg-amber-500/15 text-amber-700',
     dot: 'bg-amber-500'
   },
   violet: {
-    border: 'border-black/[0.08] hover:border-black/20',
-    activeRing: 'border-indigo-500/45 ring-2 ring-indigo-500/15',
+    border: 'border-black/10 hover:border-black/25',
+    activeRing: 'border-indigo-500 ring-2 ring-indigo-500/20',
     badgeBg: 'bg-indigo-500/10 text-indigo-700',
     dot: 'bg-indigo-500'
   }
@@ -56,38 +63,134 @@ const COLOR_STYLES: Record<
 
 const KIND_LABELS: Record<CanvasCard['kind'], string> = {
   qa: '对话轮次',
-  excerpt: '划词摘录',
-  branch: '分叉追问',
-  note: '思考便签'
+  excerpt: '摘录卡',
+  branch: '追问卡',
+  note: '便签'
 };
 
-export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ data }) => {
-  const {
-    card,
-    isActive,
-    isStreamingGlobal,
-    onSelect,
-    onUpdate,
-    onDelete,
-    onJumpToSource,
-    onForkAsk
-  } = data;
+const SIDES: Array<{ side: AnchorSide; posStyle: React.CSSProperties }> = [
+  {
+    side: 'top',
+    posStyle: { top: '-7px', left: '50%', transform: 'translateX(-50%)' }
+  },
+  {
+    side: 'right',
+    posStyle: { right: '-7px', top: '50%', transform: 'translateY(-50%)' }
+  },
+  {
+    side: 'bottom',
+    posStyle: { bottom: '-7px', left: '50%', transform: 'translateX(-50%)' }
+  },
+  {
+    side: 'left',
+    posStyle: { left: '-7px', top: '50%', transform: 'translateY(-50%)' }
+  }
+];
 
-  const [editing, setEditing] = useState(false);
+export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
+  card,
+  isActive,
+  isDropTarget,
+  snapSide,
+  isEditing,
+  isStreamingGlobal,
+  zoom,
+  registerCardEl,
+  onSelect,
+  onStartEdit,
+  onUpdate,
+  onDelete,
+  onJumpToSource,
+  onForkAsk,
+  onMoveCard,
+  onStartWireDrag
+}) => {
   const [editTitle, setEditTitle] = useState(card.title);
   const [editContent, setEditContent] = useState(card.content);
+  const [editQuote, setEditQuote] = useState(card.quote || '');
   const [askingOpen, setAskingOpen] = useState(false);
   const [askText, setAskText] = useState('');
+  const [dragging, setDragging] = useState(false);
+
+  const noteTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (isEditing) {
+      setEditTitle(card.title);
+      setEditContent(card.content);
+      setEditQuote(card.quote || '');
+      // Focus the note textarea automatically so user can type annotations immediately
+      window.setTimeout(() => {
+        noteTextareaRef.current?.focus();
+      }, 30);
+    }
+  }, [isEditing, card.title, card.content, card.quote]);
 
   const theme = COLOR_STYLES[card.color] || COLOR_STYLES.emerald;
   const isExpanded = Boolean(card.expanded);
+  const canJumpToSource = Boolean(card.sourceMessageId || card.quote);
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Allow right-click (button 2) or middle-click (button 1) to bubble up for camera panning!
+    if (e.button !== 0) return;
+
+    // CRITICAL: Always stop left-click propagation so WhiteboardStage background pan
+    // NEVER steals pointer capture away from card buttons, inputs, or textareas!
+    e.stopPropagation();
+
+    if (isEditing) {
+      return;
+    }
+
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, textarea, [data-no-card-drag="true"]')) {
+      return;
+    }
+
+    onSelect(card.id);
+
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    setDragging(true);
+
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const startX = card.position.x;
+    const startY = card.position.y;
+
+    const onMove = (moveEvt: PointerEvent) => {
+      const dx = (moveEvt.clientX - startClientX) / zoom;
+      const dy = (moveEvt.clientY - startClientY) / zoom;
+      onMoveCard(card.id, {
+        x: Math.round(startX + dx),
+        y: Math.round(startY + dy)
+      });
+    };
+
+    const onUp = (upEvt: PointerEvent) => {
+      try {
+        el.releasePointerCapture(upEvt.pointerId);
+      } catch {
+        // ignore
+      }
+      setDragging(false);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onUp);
+    };
+
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+  };
 
   const saveEdit = () => {
     onUpdate(card.id, {
-      title: editTitle.trim() || card.title,
-      content: editContent
+      title: editTitle.trim(),
+      content: editContent.trim(),
+      quote: card.kind === 'excerpt' ? editQuote.trim() || card.quote : card.quote
     });
-    setEditing(false);
+    onStartEdit(null);
   };
 
   const submitFork = () => {
@@ -100,49 +203,84 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
 
   return (
     <div
-      onClick={() => onSelect(card.id)}
-      className={`group relative w-[290px] rounded-[22px] border bg-white/88 p-3.5 text-left text-[#1d1d1f] shadow-[0_10px_30px_rgba(0,0,0,0.06)] ring-1 ring-white/80 backdrop-blur-2xl transition ${
-        isActive ? theme.activeRing : theme.border
+      ref={(el) => registerCardEl(card.id, el)}
+      onPointerDown={handleCardPointerDown}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(card.id);
+      }}
+      onDoubleClick={(e) => {
+        if (isEditing) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, textarea')) return;
+        e.stopPropagation();
+        onStartEdit(card.id);
+      }}
+      style={{
+        position: 'absolute',
+        left: `${card.position.x}px`,
+        top: `${card.position.y}px`,
+        width: '288px',
+        touchAction: isEditing ? 'auto' : 'none'
+      }}
+      className={`group rounded-[20px] border bg-white/95 p-3.5 text-left text-[#1d1d1f] shadow-[0_10px_28px_rgba(0,0,0,0.08)] transition-shadow ${
+        isEditing ? 'select-text cursor-default z-30' : 'select-none'
+      } ${
+        dragging ? 'cursor-grabbing z-30 shadow-[0_18px_42px_rgba(0,0,0,0.16)]' : !isEditing ? 'cursor-grab z-10' : ''
+      } ${
+        isDropTarget
+          ? 'border-[#0071e3] ring-4 ring-[#0071e3]/25'
+          : isActive
+            ? theme.activeRing
+            : theme.border
       }`}
     >
-      {/* 4-Side Connection Handles */}
-      <Handle
-        id="left"
-        type="target"
-        position={Position.Left}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] transition group-hover:!scale-125 group-hover:!bg-[#1d1d1f]"
-      />
-      <Handle
-        id="top"
-        type="target"
-        position={Position.Top}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] opacity-0 transition group-hover:opacity-100"
-      />
-      <Handle
-        id="right"
-        type="source"
-        position={Position.Right}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] transition group-hover:!scale-125 group-hover:!bg-[#1d1d1f]"
-      />
-      <Handle
-        id="bottom"
-        type="source"
-        position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#86868b] opacity-0 transition group-hover:opacity-100"
-      />
+      {/* 4-Side Connection Dots */}
+      {SIDES.map(({ side, posStyle }) => {
+        const isSnap = isDropTarget && snapSide === side;
+        return (
+          <div
+            key={side}
+            data-no-card-drag="true"
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              e.stopPropagation();
+              e.preventDefault();
+              onStartWireDrag(card.id, side, e);
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            style={{ position: 'absolute', ...posStyle, zIndex: 40 }}
+            title="按住左键拖动圆点连线"
+            className="flex h-5 w-5 cursor-crosshair items-center justify-center"
+          >
+            <span
+              className={`block rounded-full border-2 transition-transform ${
+                isSnap
+                  ? 'h-4 w-4 scale-125 border-white bg-[#0071e3] shadow'
+                  : 'h-3 w-3 border-[#86868b] bg-white group-hover:border-[#1d1d1f] hover:scale-125 hover:border-[#0071e3] hover:bg-[#0071e3]'
+              }`}
+            />
+          </div>
+        );
+      })}
 
-      {/* Card Header */}
+      {/* Header Row */}
       <div className="mb-2 flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5">
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${theme.badgeBg}`}>
             {KIND_LABELS[card.kind]}
           </span>
 
-          <div className="nodrag hidden items-center gap-1 group-hover:flex">
+          {/* Color Dots */}
+          <div
+            data-no-card-drag="true"
+            className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+          >
             {(['emerald', 'sky', 'amber', 'violet'] as CardColor[]).map((c) => (
               <button
                 key={c}
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onUpdate(card.id, { color: c });
@@ -150,178 +288,285 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                 className={`h-2.5 w-2.5 rounded-full ${COLOR_STYLES[c].dot} ${
                   card.color === c ? 'ring-1 ring-black/40' : 'opacity-45 hover:opacity-100'
                 }`}
-                title="切换标签色调"
+                title="切换卡片颜色"
               />
             ))}
           </div>
         </div>
 
-        <div className="nodrag flex items-center gap-0.5 opacity-65 transition group-hover:opacity-100">
-          {card.sourceMessageId && (
+        {/* Action Buttons */}
+        <div data-no-card-drag="true" className="flex items-center gap-0.5">
+          {canJumpToSource && (
             <button
               type="button"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
-                onJumpToSource(card.sourceMessageId!);
+                onJumpToSource(card);
               }}
-              className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
-              title="定位左侧原文"
+              className="rounded-full p-1.5 text-[#6e6e73] transition hover:bg-black/[0.07] hover:text-[#0071e3]"
+              title="定位并高亮左侧原文句子"
             >
-              <LocateFixed className="h-3 w-3" />
+              <LocateFixed className="h-3.5 w-3.5" />
             </button>
           )}
 
           <button
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              setEditTitle(card.title);
-              setEditContent(card.content);
-              setEditing((v) => !v);
+              if (isEditing) {
+                saveEdit();
+              } else {
+                onStartEdit(card.id);
+              }
             }}
-            className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
-            title="编辑卡片"
+            className={`rounded-full p-1.5 transition ${
+              isEditing
+                ? 'bg-[#1d1d1f] text-white'
+                : 'text-[#6e6e73] hover:bg-black/[0.07] hover:text-[#1d1d1f]'
+            }`}
+            title={isEditing ? '保存编辑' : '编辑小标题与批注'}
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-3.5 w-3.5" />
           </button>
+
+          {(card.content.length > 90 || (card.quote && card.quote.length > 90)) && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUpdate(card.id, { expanded: !isExpanded });
+              }}
+              className="rounded-full p-1.5 text-[#6e6e73] transition hover:bg-black/[0.07] hover:text-[#1d1d1f]"
+              title={isExpanded ? '收起内容' : '展开全文'}
+            >
+              {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          )}
 
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onUpdate(card.id, { expanded: !isExpanded });
-            }}
-            className="rounded-full p-1 text-[#6e6e73] hover:bg-black/[0.05] hover:text-[#1d1d1f]"
-            title={isExpanded ? '收起' : '展开全文'}
-          >
-            {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
-
-          <button
-            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(card.id);
             }}
-            className="rounded-full p-1 text-[#6e6e73] hover:bg-red-500/10 hover:text-red-600"
-            title="删除卡片"
+            className="rounded-full p-1.5 text-[#6e6e73] transition hover:bg-red-500/10 hover:text-red-600"
+            title="删除此卡片"
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Quote Callout */}
-      {card.quote && (
-        <div className="mb-2 line-clamp-2 rounded-xl border-l-2 border-black/20 bg-black/[0.035] px-2.5 py-1 text-[11px] leading-snug text-[#6e6e73]">
-          “{card.quote}”
-        </div>
-      )}
-
-      {/* Body */}
-      {editing ? (
+      {/* Body: Edit Form vs Display */}
+      {isEditing ? (
         <div
-          className="nodrag space-y-2"
+          data-no-card-drag="true"
+          className="select-text space-y-2 pt-0.5"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
+          onKeyUp={(e) => e.stopPropagation()}
         >
-          <input
-            type="text"
-            value={editTitle}
-            onChange={(e) => setEditTitle(e.target.value)}
-            placeholder="卡片标题…"
-            className="w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-2.5 py-1 text-xs font-semibold text-[#1d1d1f] outline-none focus:bg-white"
-          />
-          <textarea
-            rows={4}
-            value={editContent}
-            onChange={(e) => setEditContent(e.target.value)}
-            placeholder="输入笔记或总结…"
-            className="nowheel w-full rounded-xl border border-black/10 bg-[#f5f5f7] px-2.5 py-1.5 text-xs leading-relaxed text-[#1d1d1f] outline-none focus:bg-white"
-          />
-          <div className="flex justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="rounded-full bg-black/[0.05] px-3 py-1 text-[11px] text-[#6e6e73] hover:bg-black/[0.09]"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={saveEdit}
-              className="flex items-center gap-1 rounded-full bg-[#1d1d1f] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#333336]"
-            >
-              <Check className="h-3 w-3" />
-              保存
-            </button>
+          {card.kind === 'excerpt' && (
+            <div>
+              <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">摘录原文</label>
+              <textarea
+                rows={2}
+                value={editQuote}
+                onChange={(e) => setEditQuote(e.target.value)}
+                className="select-text w-full rounded-xl border border-black/15 bg-[#f5f5f7] px-2.5 py-1.5 text-xs leading-relaxed text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">
+              卡片小标题（选填）
+            </label>
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  saveEdit();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onStartEdit(null);
+                }
+              }}
+              placeholder="例如：核心论据 / 公式条件…"
+              className="select-text w-full rounded-xl border border-black/15 bg-[#f5f5f7] px-2.5 py-1.5 text-xs font-semibold text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">批注笔记</label>
+            <textarea
+              ref={noteTextareaRef}
+              rows={3}
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  saveEdit();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onStartEdit(null);
+                }
+              }}
+              placeholder="输入你自己的思考或归纳…"
+              className="select-text w-full rounded-xl border border-black/15 bg-[#f5f5f7] px-2.5 py-1.5 text-xs leading-relaxed text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white"
+            />
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[10px] text-[#86868b]">Ctrl+Enter 保存</span>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStartEdit(null);
+                }}
+                className="rounded-full bg-black/[0.06] px-3 py-1 text-[11px] font-medium text-[#6e6e73] hover:bg-black/10"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  saveEdit();
+                }}
+                className="flex items-center gap-1 rounded-full bg-[#1d1d1f] px-3 py-1 text-[11px] font-medium text-white hover:bg-[#333336]"
+              >
+                <Check className="h-3 w-3" />
+                保存
+              </button>
+            </div>
           </div>
         </div>
       ) : (
-        <div
-          onDoubleClick={(e) => {
-            e.stopPropagation();
-            setEditTitle(card.title);
-            setEditContent(card.content);
-            setEditing(true);
-          }}
-        >
-          {card.title && (
-            <div className="mb-1.5 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">
-              {card.title}
-            </div>
-          )}
-
-          {card.status === 'streaming' && !card.content ? (
-            <div className="flex items-center gap-1.5 py-1 text-[11px] text-[#6e6e73]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1d1d1f]" />
-              <span>正在实时同步左侧回答…</span>
-            </div>
+        <div>
+          {card.kind === 'excerpt' ? (
+            <>
+              {card.title && (
+                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug text-[#1d1d1f]">
+                  {card.title}
+                </div>
+              )}
+              {card.quote && (
+                <div
+                  data-scrollable-card-text={isExpanded ? 'true' : undefined}
+                  className={`border-l-2 border-amber-500/80 pl-2.5 text-[12.5px] leading-relaxed text-[#1d1d1f] ${
+                    isExpanded ? 'max-h-[240px] overflow-y-auto select-text' : 'line-clamp-5'
+                  }`}
+                >
+                  {card.quote}
+                </div>
+              )}
+              {card.content ? (
+                <div className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-[#f5f5f7] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#48484a]">
+                  {card.content}
+                </div>
+              ) : (
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartEdit(card.id);
+                  }}
+                  className="mt-1.5 cursor-text text-[10.5px] text-[#a1a1a6] transition hover:text-[#6e6e73]"
+                >
+                  点击或双击此处添加批注…
+                </div>
+              )}
+            </>
           ) : (
-            card.content && (
-              <div
-                className={`whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-[#6e6e73] ${
-                  isExpanded
-                    ? 'nodrag nowheel max-h-[280px] overflow-y-auto pr-1 select-text'
-                    : 'line-clamp-4'
-                }`}
-              >
-                {card.content}
-              </div>
-            )
-          )}
+            <>
+              {card.quote && (
+                <div className="mb-2 line-clamp-2 rounded-xl border-l-2 border-black/20 bg-black/[0.035] px-2.5 py-1 text-[11px] leading-snug text-[#6e6e73]">
+                  “{card.quote}”
+                </div>
+              )}
 
-          {card.status === 'streaming' && card.content && (
-            <div className="mt-1.5 flex items-center gap-1 text-[10px] text-[#6e6e73]">
-              <Loader2 className="h-2.5 w-2.5 animate-spin" />
-              <span>流式生成中…</span>
-            </div>
+              {card.title && (
+                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">
+                  {card.title}
+                </div>
+              )}
+
+              {card.status === 'streaming' && !card.content ? (
+                <div className="flex items-center gap-1.5 py-1 text-[11px] text-[#6e6e73]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1d1d1f]" />
+                  <span>正在同步左侧回答…</span>
+                </div>
+              ) : (
+                card.content ? (
+                  <div
+                    data-scrollable-card-text={isExpanded ? 'true' : undefined}
+                    className={`whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-[#6e6e73] ${
+                      isExpanded ? 'max-h-[260px] overflow-y-auto pr-1 select-text' : 'line-clamp-4'
+                    }`}
+                  >
+                    {card.content}
+                  </div>
+                ) : (
+                  <div
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onStartEdit(card.id);
+                    }}
+                    className="cursor-text py-1 text-[11px] text-[#a1a1a6] hover:text-[#6e6e73]"
+                  >
+                    点击编写便签内容…
+                  </div>
+                )
+              )}
+            </>
           )}
         </div>
       )}
 
       {/* Footer */}
-      {!editing && (
-        <div className="nodrag mt-2.5 border-t border-black/[0.06] pt-2">
+      {!isEditing && (
+        <div data-no-card-drag="true" className="mt-2.5 border-t border-black/[0.05] pt-2">
           {!askingOpen ? (
             <div className="flex items-center justify-between">
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   setAskingOpen(true);
                 }}
-                className="flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] transition hover:bg-black/[0.09]"
+                className="flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10.5px] font-medium text-[#6e6e73] transition hover:bg-black/10 hover:text-[#1d1d1f]"
               >
                 <GitBranchPlus className="h-3 w-3" />
-                <span>分叉追问</span>
+                <span>追问</span>
               </button>
-              <span className="text-[10px] text-[#86868b]">双击编辑 · 拖圆点连线</span>
+              <span className="text-[10px] text-[#a1a1a6]">左键拖圆点连线</span>
             </div>
           ) : (
             <div
-              className="flex items-center gap-1.5"
+              className="select-text flex items-center gap-1.5"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
             >
               <input
@@ -339,11 +584,12 @@ export const CanvasCardNode: React.FC<NodeProps<Node<CanvasCardNodeData>>> = ({ 
                 }}
                 autoFocus
                 disabled={isStreamingGlobal}
-                placeholder={isStreamingGlobal ? '等待回答完成…' : '输入追问，回车分叉…'}
-                className="flex-1 rounded-full border border-black/10 bg-[#f5f5f7] px-3 py-1 text-[11px] text-[#1d1d1f] placeholder-[#86868b] outline-none focus:bg-white"
+                placeholder={isStreamingGlobal ? '等待回答完成…' : '输入问题，回车连出新卡…'}
+                className="select-text flex-1 rounded-full border border-black/15 bg-[#f5f5f7] px-3 py-1 text-[11px] text-[#1d1d1f] placeholder-[#86868b] outline-none focus:bg-white"
               />
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
                 onClick={submitFork}
                 disabled={!askText.trim() || isStreamingGlobal}
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] text-white hover:bg-[#333336] disabled:opacity-35"

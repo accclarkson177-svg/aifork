@@ -1,74 +1,50 @@
-# 🌿 AIFork — AI 对话划线追问与思维导图插件
+# AIFork — Margin for AI Chat
 
-> 把豆包式的「原位划线追问」与「可视化思维导图」带入 **ChatGPT、Gemini、Claude、DeepSeek** 原生网页端。无需自备 API Key，100% 复用当前对话的原生模型与多模态上下文，与 Voyager 等效率插件零冲突共存。
+> **帮助整理 AI 对话思绪**。在原生 AI 聊天页面旁展开一块 MarginNote + Obsidian 式的并排思维白板——随手划词摘录、双击写下批注、自由拉线串联逻辑、原位引用追问，并一键导出高清 **PNG / PDF / `.canvas`**。无需配置 API Key，100% 复用当前对话原生模型。
 
-[![GitHub Release](https://img.shields.io/github/v/release/accclarkson177-svg/aifork?style=flat-square&label=Download%20ZIP)](https://github.com/accclarkson177-svg/aifork/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg?style=flat-square)](./LICENSE)
-
----
-
-## ✨ 为什么做 AIFork？
-
-传统的 AI 聊天窗口是**一维线性堆叠**的：当你在学习数学推导、阅读论文或啃代码时，针对某句话连续追问 5 个细节，主干脉络就会被彻底冲散；而新建窗口复制上下文又会导致会话列表碎片化、丢失已上传的 PDF/图片上下文。
-
-**AIFork 的核心解法（同会话视觉分流 + 内嵌锚点协议）：**
-
-1. **🖍️ 原位无损划线追问**：在 AI 回答中选中任意词句，一键弹出「划线追问」，使用浏览器原生 `CSS.highlights` 绘制高亮标记，零 DOM 侵入，绝不触发 React/Angular 页面崩溃。
-2. **🧠 100% 原生模型 & 零额外 API 费用**：底层驱动当前网页原生输入框发送带轻量引用锚点的追问，自动折叠主对话流中的支线问答，保持主线干爽。
-3. **💬 + 🗺️ 双视图无缝切换**：
-   - **右侧子线程抽屉（Thread View）**：像飞书文档批注/豆包一样在侧栏连续多轮追问；
-   - **全局思维导图（Mindmap View）**：基于 React Flow + Dagre 自动将主干与各分支渲染为树状思维导图，点击任意节点即刻定位复习。
-4. **☁️ 免后端跨设备自动还原**：轻量级 `[AIFork: ...]` 锚点随官方云端聊天记录保存，刷新页面或换电脑打开同一历史对话，0.1 秒自动重建整棵思维导图。
-5. **🤝 与 Voyager 等插件和平共处**：全量 UI 封装于独立的 `Shadow DOM` 沙盒中，样式与 DOM 完全隔离。
+- **在线官网与实机演示**：http://acxikaly.top/aifork/
+- **当前版本**：`v0.1.0`（Phase 1 · ChatGPT 正式跑通）
 
 ---
 
-## 🗺️ 平台支持路线图
+## ✨ 核心功能（v0.1.0）
 
-- [x] **Phase 1: ChatGPT** (`chatgpt.com`) — MVP 核心闭环已就绪
+### 1. 四种知识卡片体系
+- **摘录卡**：在左侧 AI 回答中划选任意关键句一键静默成卡，不发送多余提问；点击卡片右上角准星可**句子级精准滚回原文并闪烁高亮**。
+- **追问卡**：划选词句或在任意卡片底部点击「追问」，向当前对话发送带原文引用的干净提问，左侧原生模型流式回答实时同步进子节点卡片。
+- **对话轮次卡**：点击「导入对话」将整场问答按轮次批量转化为结构化卡片链。
+- **便签卡**：点击「+ 便签」随时新建空白思考卡，记录个人归纳与推导心得。
+
+### 2. 批注、增删与直觉化键鼠操控
+- **双击或点铅笔编辑**：原地修改卡片小标题、摘录内容与多行批注笔记（支持 `Ctrl+Enter` 保存）、四色分类圆点切换、一键删卡（自动清理关联连线）。
+- **左键拖卡片四周圆点**：拉出平滑贝塞尔箭头靠近目标卡片自动磁吸连线；单击任意连线即出现红色 `×` 一键删除（或按 `Delete / Backspace`）。
+- **右键拖拽平移 + 滚轮缩放**：任意位置按住鼠标右键丝滑平移画布视野，鼠标滚轮以光标为中心无级缩放；拖动分屏中线可自由调节左右宽度比例。
+
+### 3. 多画布管理与本地一键导出
+- **存储隔离**：默认「一对话一画布」（存于浏览器扩展独立数据库 `chrome.storage.local`），亦可在左上角新建跨对话通用的本地独立主题画布。
+- **三格式导出 / 导入**：画布右上角一键导出 **2.5× 全画布无裁切高清 `PNG`**、**自适应单页 `PDF`**，以及双向兼容 Obsidian 的 **`.canvas` 源文件**。
+
+---
+
+## 🗺️ 平台适配路线图
+
+- [x] **Phase 1: ChatGPT** (`chatgpt.com`) — `v0.1.0` 已发布
 - [ ] **Phase 2: Google Gemini** (`gemini.google.com`)
-- [ ] **Phase 3: Anthropic Claude** (`claude.ai`)
-- [ ] **Phase 4: DeepSeek** (`chat.deepseek.com`)
+- [ ] **Phase 3: DeepSeek** (`chat.deepseek.com`)
+- [ ] **Phase 4: Anthropic Claude** (`claude.ai`)
 
 ---
 
-## 📦 仓库架构 (Monorepo)
-
-```text
-aifork/
-├── packages/
-│   ├── extension/       # 浏览器插件本体 (WXT + React 18 + Tailwind CSS + React Flow)
-│   │   └── src/
-│   │       ├── adapters/    # 跨平台站点适配器 (chatgpt.ts -> gemini / claude / deepseek)
-│   │       ├── core/        # 内嵌锚点协议、CSS.highlights 无损高亮、问答树构建器
-│   │       ├── components/  # 划词浮窗、右侧分支抽屉、React Flow 思维导图
-│   │       └── entrypoints/ # Shadow DOM 注入脚本与 Popup 面板
-│   └── web/             # 产品宣传官网 + 在线交互试玩 Playground + 安装包下载页
-└── .github/workflows/   # 自动构建 Release .zip 安装包 & 自动部署宣传官网
-```
-
----
-
-## 🚀 本地开发指南
-
-环境要求：`Node.js >= 20`
+## 🚀 本地开发与构建
 
 ```bash
-# 1. 安装依赖
+# 安装依赖
 npm install
 
-# 2. 启动插件开发模式 (自动打开带热更新的浏览器或生成 .output/chrome-mv3-dev)
-npm run dev:ext
-
-# 3. 编译插件生产包 & 生成可分发的 .zip 离线安装包
+# 编译插件生产包与 .zip 离线安装包
 npm run build:ext
 npm run zip:ext
 
-# 4. 启动宣传官网本地预览 (含在线划线转思维导图交互 Demo)
+# 本地启动宣传官网预览
 npm run dev:web
 ```
-
-### 手动加载本地插件测试
-1. 运行 `npm run build:ext`，产物位于 `packages/extension/.output/chrome-mv3`。
-2. 在 Chrome / Edge 地址栏打开 `chrome://extensions`（或 `edge://extensions`）。
-3. 开启右上角 **「开发者模式」**，点击 **「加载已解压的扩展程序」**，选择上述 `chrome-mv3` 文件夹即可在 `https://chatgpt.com` 体验！

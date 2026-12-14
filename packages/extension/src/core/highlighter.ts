@@ -172,3 +172,56 @@ export function hitTestHighlightClick(clientX: number, clientY: number): string 
   }
   return null;
 }
+
+export function scrollToQuoteOrMessage(
+  messages: MessageTurn[],
+  quote: string | undefined,
+  sourceMessageId: string | undefined,
+  fallbackScroll: (msgId: string) => void
+): void {
+  if (quote) {
+    const messageMap = new Map(messages.map((m) => [m.id, m]));
+    let range: Range | null = null;
+
+    if (sourceMessageId && messageMap.has(sourceMessageId)) {
+      range = findTextRangeInElement(messageMap.get(sourceMessageId)!.element, quote);
+    }
+    if (!range) {
+      for (const m of messages) {
+        if (m.role !== 'assistant') continue;
+        range = findTextRangeInElement(m.element, quote);
+        if (range) break;
+      }
+    }
+
+    if (range) {
+      const targetEl =
+        range.startContainer instanceof HTMLElement
+          ? range.startContainer
+          : range.startContainer.parentElement;
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.animate(
+          [
+            {
+              backgroundColor: 'rgba(0, 113, 227, 0.36)',
+              boxShadow: '0 0 0 4px rgba(0, 113, 227, 0.28)',
+              borderRadius: '6px'
+            },
+            {
+              backgroundColor: 'rgba(0, 113, 227, 0)',
+              boxShadow: '0 0 0 0px rgba(0, 113, 227, 0)',
+              borderRadius: '6px'
+            }
+          ],
+          { duration: 1600, easing: 'ease-out' }
+        );
+        return;
+      }
+    }
+  }
+
+  if (sourceMessageId) {
+    fallbackScroll(sourceMessageId);
+  }
+}

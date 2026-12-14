@@ -17,7 +17,14 @@ export default defineContentScript({
       position: 'overlay',
       zIndex: 2147483646,
       anchor: 'body',
-      isolateEvents: ['keydown', 'keyup', 'keypress'],
+      isolateEvents: [
+        'keydown',
+        'keyup',
+        'keypress',
+        'paste',
+        'copy',
+        'cut'
+      ],
       onMount(container) {
         const mountEl = document.createElement('div');
         container.appendChild(mountEl);

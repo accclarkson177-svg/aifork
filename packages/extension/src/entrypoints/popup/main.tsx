@@ -16,11 +16,11 @@ const PopupApp: React.FC = () => {
           />
           <div>
             <h1 className="text-sm font-semibold tracking-tight text-[#1d1d1f]">AIFork</h1>
-            <p className="text-[11px] text-[#6e6e73]">非线性对话与思维白板</p>
+            <p className="text-[11px] text-[#6e6e73]">Margin for AI Chat · 整理对话思绪</p>
           </div>
         </div>
         <span className="rounded-full bg-black/[0.06] px-2.5 py-0.5 text-[10px] font-medium text-[#6e6e73]">
-          v0.2.2
+          v0.1.0
         </span>
       </div>
 

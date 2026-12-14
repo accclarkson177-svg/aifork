@@ -8,6 +8,16 @@ dist/
 local-extension/
 *.zip
 
+# Local user boards & exported Obsidian/MarginNote canvas/PDF/PNG files
+*.canvas
+*.aifork.json
+/*.pdf
+/aifork-*.png
+boards/
+exports/
+local-boards/
+local-data/
+
 # Local env & OS
 .DS_Store
 Thumbs.db

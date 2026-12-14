@@ -406,7 +406,7 @@ export const LiveDemo: React.FC = () => {
               <span className="h-3 w-3 rounded-full bg-[#ff5f57] ring-1 ring-black/10" />
               <span className="h-3 w-3 rounded-full bg-[#febc2e] ring-1 ring-black/10" />
               <span className="h-3 w-3 rounded-full bg-[#28c840] ring-1 ring-black/10" />
-              <span className="ml-2.5 text-xs font-medium tracking-tight text-[#6e6e73]">
+              <span className="ml-2.5 text-xs font-medium tracking-tight text-[#424245]">
                 在线实机演示 · 左屏划选文字制卡，右屏左键拖圆点连线、双击卡片写批注、右键拖拽平移
               </span>
             </div>
@@ -556,13 +556,13 @@ export const LiveDemo: React.FC = () => {
                       )}
                     </Glass>
                   ) : (
-                    <div className="mt-5 rounded-2xl bg-[#f5f5f7]/85 px-3.5 py-2.5 text-xs leading-relaxed text-[#6e6e73]">
+                    <div className="mt-5 rounded-2xl bg-[#f5f5f7] px-3.5 py-2.5 text-xs leading-relaxed text-[#424245]">
                       试一试：划选上方文字点「摘录成卡」，或在右侧双击任意卡片写批注、拖四周圆点自由连线。
                     </div>
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-black/[0.05] pt-3 text-[11px] text-[#86868b]">
+                <div className="mt-5 flex items-center justify-between border-t border-black/[0.06] pt-3 text-[11px] font-medium text-[#515154]">
                   <span>点右侧卡片准星可反跳高亮原文</span>
                   <span>{cards.length} 卡 / {links.length} 线</span>
                 </div>
@@ -977,7 +977,7 @@ export const LiveDemo: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pointer-events-none absolute bottom-3.5 right-4 z-20 rounded-full bg-white/85 px-3 py-1 text-[10.5px] text-[#6e6e73] shadow-sm backdrop-blur">
+              <div className="pointer-events-none absolute bottom-3.5 right-4 z-20 rounded-full border border-black/[0.06] bg-white/95 px-3 py-1 text-[10.5px] font-medium text-[#424245] shadow-sm backdrop-blur">
                 左键拖圆点连线 · 点连线可删 · 右键平移 · 滚轮缩放
               </div>
             </div>

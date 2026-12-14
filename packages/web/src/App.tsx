@@ -29,39 +29,40 @@ export const App: React.FC = () => {
 
   return (
     <div className="apple-ambient-stage min-h-screen text-[#1d1d1f]">
-      {/* Floating Glisse Liquid Glass Top Navigation */}
-      <div className="sticky top-4 z-50 px-4">
+      {/* Crystal-White Apple Liquid Glass Top Navigation */}
+      <header className="sticky top-3.5 z-50 px-4">
         <Glass
           variant="regular"
-          className="mx-auto flex max-w-5xl items-center justify-between rounded-full px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+          className="mx-auto flex max-w-5xl items-center justify-between rounded-full px-4 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.06)]"
         >
           <a href="#" className="flex items-center gap-2.5 pl-1">
             <img
               src={`${import.meta.env.BASE_URL}icon.png`}
               alt="AIFork"
-              className="h-7 w-7 rounded-[8px] shadow-sm"
+              className="h-7 w-7 rounded-[8px] border border-black/[0.06] shadow-sm"
             />
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-center gap-2">
               <span className="text-[15px] font-semibold tracking-tight text-[#1d1d1f]">
                 AIFork
               </span>
-              <span className="hidden text-xs font-medium text-[#86868b] sm:inline">
+              <span className="hidden h-3.5 w-px bg-black/15 sm:inline-block" />
+              <span className="hidden text-xs font-medium text-[#424245] sm:inline">
                 Margin for AI Chat
               </span>
             </div>
           </a>
 
-          <nav className="hidden items-center gap-7 text-[13px] font-medium text-[#6e6e73] md:flex">
-            <a href="#studio" className="transition hover:text-[#1d1d1f]">
+          <nav className="hidden items-center gap-7 text-[13px] font-medium text-[#1d1d1f] md:flex">
+            <a href="#studio" className="transition-colors hover:text-[#0066cc]">
               实机体验
             </a>
-            <a href="#cards" className="transition hover:text-[#1d1d1f]">
+            <a href="#cards" className="transition-colors hover:text-[#0066cc]">
               四种卡片
             </a>
-            <a href="#controls" className="transition hover:text-[#1d1d1f]">
+            <a href="#controls" className="transition-colors hover:text-[#0066cc]">
               交互与导出
             </a>
-            <a href="#setup" className="transition hover:text-[#1d1d1f]">
+            <a href="#setup" className="transition-colors hover:text-[#0066cc]">
               安装指南
             </a>
           </nav>
@@ -72,7 +73,7 @@ export const App: React.FC = () => {
               size="sm"
               onClick={() => window.open(REPO_URL, '_blank', 'noopener')}
             >
-              GitHub
+              <span className="font-medium text-[#1d1d1f]">GitHub</span>
             </Button>
             <Button
               variant="filled"
@@ -85,14 +86,18 @@ export const App: React.FC = () => {
             </Button>
           </div>
         </Glass>
-      </div>
+      </header>
 
-      {/* Apple Keynote Hero — Clear Positioning & Subtitle */}
+      {/* Apple Keynote Hero — Crisp Contrast & Clear Positioning */}
       <section className="mx-auto max-w-4xl px-6 pb-14 pt-16 text-center sm:pt-24">
         <div className="mb-5 inline-flex items-center">
-          <Glass variant="regular" className="rounded-full px-4 py-1.5">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#1d1d1f]">
-              Margin for AI Chat
+          <Glass
+            variant="regular"
+            className="rounded-full px-4 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-[#1d1d1f]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0071e3]" />
+              MARGIN FOR AI CHAT
             </span>
           </Glass>
         </div>
@@ -101,10 +106,15 @@ export const App: React.FC = () => {
           理清每一场 AI 对话的思绪。
         </h1>
 
-        <p className="mx-auto mb-9 max-w-2xl text-[17px] font-normal leading-[1.65] tracking-[-0.01em] text-[#6e6e73] sm:text-[19px]">
+        <p className="mx-auto mb-9 max-w-2xl text-[17px] font-normal leading-[1.65] tracking-[-0.01em] text-[#424245] sm:text-[19px]">
           长对话越聊越厚，核心结论却总在上下翻页中迷失。AIFork
-          在原聊天页面旁展开一块并排思维白板——把关键回答<strong>摘录成卡</strong>、<strong>双击写下批注</strong>、<strong>拉线串起逻辑</strong>、<strong>原位引用追问</strong>，并一键导出为高清{' '}
-          <span className="text-[#1d1d1f]">PNG / PDF / Obsidian 白板</span>。
+          在原聊天页面旁展开一块并排思维白板——把关键回答
+          <strong className="font-semibold text-[#1d1d1f]">摘录成卡</strong>、
+          <strong className="font-semibold text-[#1d1d1f]">双击写下批注</strong>、
+          <strong className="font-semibold text-[#1d1d1f]">拉线串起逻辑</strong>、
+          <strong className="font-semibold text-[#1d1d1f]">原位引用追问</strong>
+          ，并一键导出为高清{' '}
+          <span className="font-semibold text-[#1d1d1f]">PNG / PDF / Obsidian 白板</span>。
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3.5">
@@ -121,16 +131,16 @@ export const App: React.FC = () => {
           <Button
             variant="glass"
             size="lg"
-            icon={<ArrowUpRight className="h-4 w-4" />}
+            icon={<ArrowUpRight className="h-4 w-4 text-[#1d1d1f]" />}
             onClick={() => {
               document.getElementById('setup')?.scrollIntoView({ behavior: 'smooth' });
             }}
           >
-            30 秒安装教程
+            <span className="font-medium text-[#1d1d1f]">30 秒安装教程</span>
           </Button>
         </div>
 
-        <p className="mt-4 text-xs text-[#86868b]">
+        <p className="mt-4 text-xs font-medium text-[#515154]">
           100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT（Gemini / DeepSeek / Claude 即将推出）
         </p>
       </section>
@@ -140,17 +150,17 @@ export const App: React.FC = () => {
         <LiveDemo />
       </section>
 
-      {/* Section 1: The Four Card Types */}
-      <section id="cards" className="bg-white py-24">
+      {/* Section 1: The Four Card Types — Pure White Apple Section */}
+      <section id="cards" className="border-t border-black/[0.05] bg-white py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="mb-14 max-w-2xl">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#86868b]">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Four Knowledge Cards
             </p>
             <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[42px]">
               四种卡片，装下思考的每个切面。
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#6e6e73]">
+            <p className="mt-3 text-[15.5px] leading-relaxed text-[#424245]">
               每张卡片均支持四色视觉标签切换（墨黑 / 晴空蓝 / 琥珀黄 / 靛青紫）、小标题归纳、多行批注编辑、全文展开与一键删除。
             </p>
           </div>
@@ -160,41 +170,48 @@ export const App: React.FC = () => {
               {
                 icon: Bookmark,
                 badge: '摘录卡',
-                badgeStyle: 'bg-amber-500/15 text-amber-700',
+                badgeStyle: 'bg-amber-500/15 text-amber-800',
+                tintBg: 'from-amber-100/70 via-amber-50/30 to-transparent',
                 title: '左屏划词，静默成卡',
                 desc: '在 AI 回答中划选任意关键句或公式点击「摘录成卡」，不打断阅读、不发送多余提问，直接生成纯净原文卡片，点击准星即可句子级精准滚回原文并高亮闪烁。'
               },
               {
                 icon: GitBranchPlus,
                 badge: '追问卡',
-                badgeStyle: 'bg-black/[0.06] text-[#1d1d1f]',
+                badgeStyle: 'bg-black/[0.07] text-[#1d1d1f]',
+                tintBg: 'from-slate-200/70 via-slate-100/30 to-transparent',
                 title: '原位引用，分叉追问',
                 desc: '划选不懂的细节或在任意卡片底部点击「追问」，自动向当前对话发送带原文引用的自然提问，左侧原生模型的流式回答实时同步进新连出的追问子节点。'
               },
               {
                 icon: MessageSquare,
                 badge: '对话轮次',
-                badgeStyle: 'bg-[#0071e3]/10 text-[#0071e3]',
+                badgeStyle: 'bg-[#0071e3]/12 text-[#0066cc]',
+                tintBg: 'from-sky-100/80 via-sky-50/30 to-transparent',
                 title: '整场问答，一键上墙',
                 desc: '点击白板顶栏「导入对话」，可将左侧整场历史问答按轮次批量转化为结构化卡片链，再按你自己的理解拆解重组。'
               },
               {
                 icon: StickyNote,
                 badge: '便签',
-                badgeStyle: 'bg-indigo-500/10 text-indigo-700',
+                badgeStyle: 'bg-indigo-500/12 text-indigo-700',
+                tintBg: 'from-indigo-100/75 via-indigo-50/30 to-transparent',
                 title: '个人批注与灵感便签',
                 desc: '点击顶栏「+ 便签」随时新建空白思考卡，把跨轮次的对比总结、易错点口诀或推导心得直接钉在导图节点旁。'
               }
             ].map((card) => (
               <div
                 key={card.badge}
-                className="flex flex-col justify-between rounded-[28px] border border-black/[0.06] bg-[#f5f5f7] p-7"
+                className="relative flex flex-col justify-between overflow-hidden rounded-[28px] border border-black/[0.06] bg-[#f5f5f7] p-7 transition-shadow hover:shadow-[0_12px_32px_rgba(0,0,0,0.05)]"
               >
-                <div>
+                <div
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${card.tintBg}`}
+                />
+                <div className="relative">
                   <div className="mb-5 flex items-center justify-between">
                     <Glass
                       variant="regular"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-2xl"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm"
                     >
                       <card.icon className="h-4 w-4 text-[#1d1d1f]" />
                     </Glass>
@@ -207,7 +224,7 @@ export const App: React.FC = () => {
                   <h3 className="mb-2.5 text-lg font-semibold tracking-tight text-[#1d1d1f]">
                     {card.title}
                   </h3>
-                  <p className="text-[13.5px] leading-relaxed text-[#6e6e73]">{card.desc}</p>
+                  <p className="text-[13.5px] leading-[1.68] text-[#424245]">{card.desc}</p>
                 </div>
               </div>
             ))}
@@ -215,118 +232,176 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Section 2: Direct Manipulation, Mouse Controls & Multi-format Export */}
-      <section id="controls" className="mx-auto max-w-6xl px-6 py-24">
-        <div className="mb-14 max-w-2xl">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#86868b]">
-            Crafted Interactions
-          </p>
-          <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[42px]">
-            每一个手势与按键，都各司其职。
-          </h2>
-        </div>
+      {/* Section 2: Apple Bento Grid — Pure White Cards on #f5f5f7 Stage */}
+      <section id="controls" className="border-t border-black/[0.05] bg-[#f5f5f7] py-24">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-14 max-w-2xl">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
+              Crafted Interactions
+            </p>
+            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[42px]">
+              每一个手势与按键，都各司其职。
+            </h2>
+          </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* Mouse & Wire Mechanics */}
-          <Glass variant="regular" className="rounded-[30px] p-8 sm:p-9 md:col-span-7">
-            <div className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[0.05]">
-              <MousePointer className="h-5 w-5 text-[#1d1d1f]" />
-            </div>
-            <h3 className="mb-4 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-              清晰的鼠标左右键与连线逻辑
-            </h3>
-            <div className="grid gap-3.5 sm:grid-cols-2">
-              <div className="rounded-2xl bg-white/80 p-4">
-                <div className="mb-1 text-xs font-semibold text-[#1d1d1f]">
-                  左键拖卡片四周圆点 → 磁吸连线
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+            {/* Mouse & Wire Mechanics */}
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-7">
+              <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-sky-100/70 blur-2xl" />
+              <div className="relative">
+                <Glass
+                  variant="regular"
+                  className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+                >
+                  <MousePointer className="h-5 w-5 text-[#1d1d1f]" />
+                </Glass>
+                <h3 className="mb-4 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  清晰的鼠标左右键与连线逻辑
+                </h3>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
+                    <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
+                      左键拖卡片四周圆点 → 磁吸连线
+                    </div>
+                    <p className="text-[12.5px] leading-[1.65] text-[#424245]">
+                      每张卡片上下左右均设连接圆点，按住左键拉出贝塞尔箭头，靠近目标卡片自动磁吸连接；单击任意连线即浮现红色{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
+                        ×
+                      </code>{' '}
+                      按钮（或按{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-medium text-[#1d1d1f]">
+                        Delete
+                      </code>
+                      ）秒删重连。
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
+                    <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
+                      右键按住拖拽 + 滚轮 → 视野导航
+                    </div>
+                    <p className="text-[12.5px] leading-[1.65] text-[#424245]">
+                      在画布任意位置按住
+                      <strong className="font-semibold text-[#1d1d1f]">鼠标右键拖动</strong>
+                      （或左键拖空白网格）丝滑平移视角；滚动
+                      <strong className="font-semibold text-[#1d1d1f]">鼠标滚轮</strong>
+                      以光标为中心无级缩放，亦可拖动分屏中线自由调节左右屏宽比。
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs leading-relaxed text-[#6e6e73]">
-                  每张卡片上下左右均设连接圆点，按住左键拉出贝塞尔箭头，靠近目标卡片自动磁吸连接；单击任意连线即浮现红色{' '}
-                  <code>×</code> 按钮（或按 <code>Delete</code>）秒删重连。
+              </div>
+            </div>
+
+            {/* Annotation & Card Editing */}
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-5">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-100/70 blur-2xl" />
+              <div className="relative">
+                <Glass
+                  variant="regular"
+                  className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+                >
+                  <PencilLine className="h-5 w-5 text-[#1d1d1f]" />
+                </Glass>
+                <h3 className="mb-3.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  双击批注、定位与增删
+                </h3>
+                <ul className="space-y-3 text-[13.5px] leading-[1.68] text-[#424245]">
+                  <li className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
+                    <span>
+                      <strong className="font-semibold text-[#1d1d1f]">
+                        双击卡片或点铅笔图标
+                      </strong>
+                      ：原地编辑小标题、摘录文字与个人批注（支持{' '}
+                      <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
+                        Ctrl+Enter
+                      </code>{' '}
+                      保存）。
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <LocateFixed className="mt-0.5 h-4 w-4 shrink-0 text-[#0071e3]" />
+                    <span>
+                      <strong className="font-semibold text-[#1d1d1f]">句子级原文回跳</strong>
+                      ：点击准星按钮，左屏精准滚回原句正中央并闪烁提示。
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
+                    <span>
+                      <strong className="font-semibold text-[#1d1d1f]">
+                        一键删卡与自动排版
+                      </strong>
+                      ：删除卡片自动清理关联连线；卡片摆乱时点「自动排版」瞬间对齐成树。
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Multi-Board Storage */}
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-5">
+              <div className="pointer-events-none absolute -left-10 -top-10 h-40 w-40 rounded-full bg-indigo-100/60 blur-2xl" />
+              <div className="relative">
+                <Glass
+                  variant="regular"
+                  className="mb-5 inline-flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+                >
+                  <FolderKanban className="h-5 w-5 text-[#1d1d1f]" />
+                </Glass>
+                <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  对话专属画布 & 跨对话独立画布
+                </h3>
+                <p className="text-[14px] leading-[1.7] text-[#424245]">
+                  所有画布独立保存在本机浏览器扩展存储中（清理网页缓存亦不丢失）。默认「一对话一画布」自动跟随，也可在左上角新建
+                  <strong className="font-semibold text-[#1d1d1f]">本地跨对话主题画布</strong>
+                  ，把多场不同聊天的精华卡片汇总到同一张总图。
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/80 p-4">
-                <div className="mb-1 text-xs font-semibold text-[#1d1d1f]">
-                  右键按住拖拽 + 滚轮 → 视野导航
+            </div>
+
+            {/* PNG / PDF / .canvas Export */}
+            <div className="relative overflow-hidden rounded-[30px] border border-black/[0.06] bg-white p-8 shadow-[0_10px_32px_rgba(0,0,0,0.03)] sm:p-9 md:col-span-7">
+              <div className="pointer-events-none absolute -right-10 -bottom-10 h-44 w-44 rounded-full bg-sky-100/70 blur-2xl" />
+              <div className="relative">
+                <div className="mb-5 flex items-center gap-2.5">
+                  <Glass
+                    variant="regular"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+                  >
+                    <FileImage className="h-5 w-5 text-[#0071e3]" />
+                  </Glass>
+                  <Glass
+                    variant="regular"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm"
+                  >
+                    <FileText className="h-5 w-5 text-[#1d1d1f]" />
+                  </Glass>
                 </div>
-                <p className="text-xs leading-relaxed text-[#6e6e73]">
-                  在画布任意位置按住<strong>鼠标右键拖动</strong>（或左键拖空白网格）丝滑平移视角；滚动<strong>鼠标滚轮</strong>以光标为中心无级缩放，亦可拖动分屏中线自由调节左右屏宽比。
+                <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  一键导出全画布高清 PNG、单页 PDF 与 Obsidian .canvas
+                </h3>
+                <p className="text-[14px] leading-[1.7] text-[#424245]">
+                  画布右上角内置三合一导出胶囊：采用 2.5× 高分率离屏矢量渲染引擎，不受当前窗口可视区域限制，一次性完整导出整张高清{' '}
+                  <strong className="font-semibold text-[#1d1d1f]">PNG 图片</strong>
+                  或长宽自适应的
+                  <strong className="font-semibold text-[#1d1d1f]">单页 PDF 文档</strong>
+                  （方便插入平板笔记或打印复习）；同时支持双向保存与打开标准{' '}
+                  <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
+                    .canvas
+                  </code>{' '}
+                  文件，与 Obsidian 白板无缝接力。
                 </p>
               </div>
             </div>
-          </Glass>
-
-          {/* Annotation & Card Editing */}
-          <Glass variant="regular" className="rounded-[30px] p-8 sm:p-9 md:col-span-5">
-            <div className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[0.05]">
-              <PencilLine className="h-5 w-5 text-[#1d1d1f]" />
-            </div>
-            <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-              双击批注、定位与增删
-            </h3>
-            <ul className="space-y-2.5 text-[13.5px] leading-relaxed text-[#6e6e73]">
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
-                <span>
-                  <strong>双击卡片或点铅笔图标</strong>：原地编辑小标题、摘录文字与个人批注（支持{' '}
-                  <code>Ctrl+Enter</code> 保存）。
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <LocateFixed className="mt-0.5 h-4 w-4 shrink-0 text-[#0071e3]" />
-                <span>
-                  <strong>句子级原文回跳</strong>：点击准星按钮，左屏精准滚回原句正中央并闪烁提示。
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
-                <span>
-                  <strong>一键删卡与自动排版</strong>：删除卡片自动清理关联连线；卡片摆乱时点「自动排版」瞬间对齐成树。
-                </span>
-              </li>
-            </ul>
-          </Glass>
-
-          {/* Multi-Board Storage */}
-          <Glass variant="regular" className="rounded-[30px] p-8 sm:p-9 md:col-span-5">
-            <div className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[0.05]">
-              <FolderKanban className="h-5 w-5 text-[#1d1d1f]" />
-            </div>
-            <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-              对话专属画布 & 跨对话独立画布
-            </h3>
-            <p className="text-[13.5px] leading-relaxed text-[#6e6e73]">
-              所有画布独立保存在本机浏览器扩展存储中（清理网页缓存亦不丢失）。默认「一对话一画布」自动跟随，也可在左上角新建<strong>本地跨对话主题画布</strong>，把多场不同聊天的精华卡片汇总到同一张总图。
-            </p>
-          </Glass>
-
-          {/* PNG / PDF / .canvas Export */}
-          <Glass variant="regular" className="rounded-[30px] p-8 sm:p-9 md:col-span-7">
-            <div className="mb-5 flex items-center gap-2">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[0.05]">
-                <FileImage className="h-5 w-5 text-[#0071e3]" />
-              </div>
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-black/[0.05]">
-                <FileText className="h-5 w-5 text-[#1d1d1f]" />
-              </div>
-            </div>
-            <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-              一键导出全画布高清 PNG、单页 PDF 与 Obsidian .canvas
-            </h3>
-            <p className="text-[14px] leading-relaxed text-[#6e6e73]">
-              画布右上角内置三合一导出胶囊：采用 2.5× 高分率离屏矢量渲染引擎，不受当前窗口可视区域限制，一次性完整导出整张高清{' '}
-              <strong>PNG 图片</strong>或长宽自适应的<strong>单页 PDF 文档</strong>（方便插入平板笔记或打印复习）；同时支持双向保存与打开标准{' '}
-              <code>.canvas</code> 文件，与 Obsidian 白板无缝接力。
-            </p>
-          </Glass>
+          </div>
         </div>
       </section>
 
       {/* Setup Guide */}
-      <section id="setup" className="bg-white py-24">
+      <section id="setup" className="border-t border-black/[0.05] bg-white py-24">
         <div className="mx-auto max-w-5xl px-6">
           <div className="mb-14 text-center">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#86868b]">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Installation
             </p>
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#1d1d1f] sm:text-4xl">
@@ -362,7 +437,7 @@ export const App: React.FC = () => {
                 <h3 className="mb-2.5 text-lg font-semibold tracking-tight text-[#1d1d1f]">
                   {step.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-[#6e6e73]">{step.body}</p>
+                <p className="text-sm leading-relaxed text-[#424245]">{step.body}</p>
               </div>
             ))}
           </div>
@@ -376,7 +451,7 @@ export const App: React.FC = () => {
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f]">
               多平台支持路线图
             </h2>
-            <p className="mt-1.5 text-xs text-[#6e6e73]">
+            <p className="mt-1.5 text-xs font-medium text-[#515154]">
               基于统一 SiteAdapter 架构，逐步覆盖四大主流 AI 对话平台
             </p>
           </div>
@@ -384,18 +459,23 @@ export const App: React.FC = () => {
           <div className="divide-y divide-black/[0.06] rounded-[26px] border border-black/[0.06] bg-white px-6 shadow-sm">
             {[
               { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.0 现已发布', active: true },
-              { name: 'Google Gemini', domain: 'gemini.google.com', state: '即将推出', active: false },
+              {
+                name: 'Google Gemini',
+                domain: 'gemini.google.com',
+                state: '即将推出',
+                active: false
+              },
               { name: 'DeepSeek', domain: 'chat.deepseek.com', state: '规划中', active: false },
               { name: 'Claude', domain: 'claude.ai', state: '规划中', active: false }
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between py-4 text-sm">
                 <div>
                   <span className="font-semibold text-[#1d1d1f]">{row.name}</span>
-                  <span className="ml-2.5 text-xs text-[#86868b]">{row.domain}</span>
+                  <span className="ml-2.5 text-xs text-[#515154]">{row.domain}</span>
                 </div>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    row.active ? 'bg-[#1d1d1f] text-white' : 'bg-black/[0.05] text-[#86868b]'
+                    row.active ? 'bg-[#1d1d1f] text-white' : 'bg-[#f5f5f7] text-[#515154]'
                   }`}
                 >
                   {row.state}
@@ -407,10 +487,10 @@ export const App: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-black/[0.06] bg-white py-9 text-center text-xs text-[#86868b]">
+      <footer className="border-t border-black/[0.06] bg-white py-9 text-center text-xs text-[#515154]">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 sm:flex-row">
-          <span>AIFork · Margin for AI Chat · MIT License</span>
-          <div className="flex items-center gap-5">
+          <span className="font-medium">AIFork · Margin for AI Chat · MIT License</span>
+          <div className="flex items-center gap-5 font-medium">
             <button type="button" onClick={triggerDownload} className="hover:text-[#1d1d1f]">
               下载 v0.1.0 (.zip)
             </button>

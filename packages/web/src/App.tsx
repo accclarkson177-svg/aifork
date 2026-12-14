@@ -25,9 +25,11 @@ export const App: React.FC = () => {
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
-              <GitBranch className="h-5 w-5" />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}icon.png`}
+              alt="AIFork"
+              className="h-9 w-9 rounded-xl shadow-md"
+            />
             <span className="text-lg font-bold tracking-tight">AIFork</span>
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
               Open Source

@@ -1,8 +1,8 @@
 import type { MessageTurn } from '../adapters/types';
-import type { BranchThread, ConversationGraph } from './tree';
+import type { CanvasCard } from './canvas-store';
 
 interface ActiveRangeEntry {
-  branchId: string;
+  cardId: string;
   range: Range;
 }
 
@@ -22,58 +22,38 @@ export function ensureHostStyles(): void {
       text-underline-offset: 4px;
     }
     ::highlight(aifork-active-quote) {
-      background-color: rgba(245, 158, 11, 0.30);
+      background-color: rgba(245, 158, 11, 0.32);
       text-decoration: underline solid #f59e0b 2px;
       text-underline-offset: 4px;
     }
-    [data-aifork-collapsed="assistant"] {
-      display: none !important;
+    html.aifork-split-active body {
+      width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
+      max-width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
+      overflow-x: hidden !important;
     }
-    [data-aifork-collapsed="user"] > * {
-      display: none !important;
-    }
-    [data-aifork-collapsed="user"] > .aifork-branch-pill-bar {
-      display: flex !important;
-    }
-    .aifork-branch-pill-bar {
-      max-width: 48rem;
-      margin: 6px auto;
-      padding: 6px 14px;
-      border-radius: 9999px;
-      border: 1px dashed rgba(16, 185, 129, 0.45);
-      background: rgba(16, 185, 129, 0.08);
-      color: #10b981;
-      font-size: 12.5px;
-      line-height: 1.4;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .aifork-branch-pill-bar:hover {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(16, 185, 129, 0.8);
-    }
-    .aifork-branch-pill-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .aifork-branch-pill-cta {
-      flex-shrink: 0;
-      font-weight: 600;
-      font-size: 11.5px;
-      opacity: 0.9;
+    html.aifork-split-active body > div:first-of-type {
+      width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
+      max-width: calc(100vw - var(--aifork-panel-width, 48vw)) !important;
     }
   `;
   document.head.appendChild(style);
 }
 
+export function setHostSplitScreen(active: boolean, widthVw: number): void {
+  ensureHostStyles();
+  const root = document.documentElement;
+  if (active) {
+    root.style.setProperty('--aifork-panel-width', `${widthVw}vw`);
+    root.classList.add('aifork-split-active');
+  } else {
+    root.classList.remove('aifork-split-active');
+    root.style.removeProperty('--aifork-panel-width');
+  }
+}
+
 function findTextRangeInElement(root: HTMLElement, targetQuote: string): Range | null {
   const cleanTarget = targetQuote.replace(/…$/, '').trim();
-  if (!cleanTarget || cleanTarget.length < 2) return null;
+  if (!cleanTarget) return null;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const segments: Array<{ node: Text; start: number; end: number }> = [];
@@ -91,12 +71,11 @@ function findTextRangeInElement(root: HTMLElement, targetQuote: string): Range |
     currentNode = walker.nextNode();
   }
 
-  // Try exact match first, then whitespace-normalized prefix match
   let matchStart = fullText.indexOf(cleanTarget);
   let matchLen = cleanTarget.length;
 
-  if (matchStart === -1) {
-    const shortSnippet = cleanTarget.slice(0, Math.min(28, cleanTarget.length));
+  if (matchStart === -1 && cleanTarget.length > 10) {
+    const shortSnippet = cleanTarget.slice(0, Math.min(24, cleanTarget.length));
     matchStart = fullText.indexOf(shortSnippet);
     matchLen = shortSnippet.length;
   }
@@ -118,10 +97,10 @@ function findTextRangeInElement(root: HTMLElement, targetQuote: string): Range |
   }
 }
 
-export function syncQuoteHighlights(
+export function syncCanvasHighlights(
   messages: MessageTurn[],
-  threads: BranchThread[],
-  activeBranchId: string | null
+  cards: CanvasCard[],
+  activeCardId: string | null
 ): void {
   const cssAny = CSS as unknown as {
     highlights?: Map<string, unknown>;
@@ -136,15 +115,25 @@ export function syncQuoteHighlights(
   const selectedRanges: Range[] = [];
   const nextActive: ActiveRangeEntry[] = [];
 
-  for (const thread of threads) {
-    const msg = messageMap.get(thread.rootMessageId);
-    if (!msg) continue;
+  for (const card of cards) {
+    if (!card.quote) continue;
 
-    const range = findTextRangeInElement(msg.element, thread.quote);
+    // Match by sourceMessageId first, or search across assistant turns if ID shifted
+    let range: Range | null = null;
+    if (card.sourceMessageId && messageMap.has(card.sourceMessageId)) {
+      range = findTextRangeInElement(messageMap.get(card.sourceMessageId)!.element, card.quote);
+    }
+    if (!range) {
+      for (const m of messages) {
+        if (m.role !== 'assistant') continue;
+        range = findTextRangeInElement(m.element, card.quote);
+        if (range) break;
+      }
+    }
     if (!range) continue;
 
-    nextActive.push({ branchId: thread.branchId, range });
-    if (thread.branchId === activeBranchId) {
+    nextActive.push({ cardId: card.id, range });
+    if (card.id === activeCardId) {
       selectedRanges.push(range);
     } else {
       normalRanges.push(range);
@@ -177,70 +166,9 @@ export function hitTestHighlightClick(clientX: number, clientY: number): string 
         clientY >= r.top - 2 &&
         clientY <= r.bottom + 2
       ) {
-        return entry.branchId;
+        return entry.cardId;
       }
     }
   }
   return null;
-}
-
-export function syncBranchTurnFolding(
-  graph: ConversationGraph,
-  collapseInMain: boolean,
-  onOpenBranch: (branchId: string) => void
-): void {
-  const branchContainerSet = new Set<HTMLElement>();
-
-  for (const node of graph.nodes) {
-    if (node.kind !== 'branch' || !node.branchMeta) continue;
-    const { branchId, quote } = node.branchMeta;
-
-    const userContainer = node.userTurn.turnContainer;
-    branchContainerSet.add(userContainer);
-
-    if (collapseInMain) {
-      userContainer.setAttribute('data-aifork-collapsed', 'user');
-      let pill = userContainer.querySelector<HTMLElement>('.aifork-branch-pill-bar');
-      if (!pill) {
-        pill = document.createElement('div');
-        pill.className = 'aifork-branch-pill-bar';
-        userContainer.appendChild(pill);
-      }
-      pill.onclick = (e) => {
-        e.stopPropagation();
-        onOpenBranch(branchId);
-      };
-      const shortQuote = quote.length > 24 ? `${quote.slice(0, 24)}…` : quote;
-      const shortQ = node.question.length > 36 ? `${node.question.slice(0, 36)}…` : node.question;
-      pill.innerHTML = `<span class="aifork-branch-pill-text">🌿 支线追问「${escapeHtml(shortQuote)}」：${escapeHtml(shortQ)}</span><span class="aifork-branch-pill-cta">在侧栏查看 →</span>`;
-
-      if (node.assistantTurn && node.assistantTurn.turnContainer !== userContainer) {
-        branchContainerSet.add(node.assistantTurn.turnContainer);
-        node.assistantTurn.turnContainer.setAttribute('data-aifork-collapsed', 'assistant');
-      }
-    } else {
-      userContainer.removeAttribute('data-aifork-collapsed');
-      const pill = userContainer.querySelector('.aifork-branch-pill-bar');
-      if (pill) pill.remove();
-      if (node.assistantTurn) {
-        node.assistantTurn.turnContainer.removeAttribute('data-aifork-collapsed');
-      }
-    }
-  }
-
-  // Clean up any stale attributes on non-branch containers
-  document.querySelectorAll<HTMLElement>('[data-aifork-collapsed]').forEach((el) => {
-    if (!branchContainerSet.has(el)) {
-      el.removeAttribute('data-aifork-collapsed');
-      el.querySelector('.aifork-branch-pill-bar')?.remove();
-    }
-  });
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

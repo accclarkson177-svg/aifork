@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { GitBranchPlus, Send, Sparkles, X } from 'lucide-react';
+import { BookmarkPlus, GitBranchPlus, Send, Sparkles, X } from 'lucide-react';
 
 export interface SelectionDraft {
   messageId: string;
@@ -13,6 +13,7 @@ interface SelectionPopoverProps {
   onExpandChange: (expanded: boolean) => void;
   isStreaming: boolean;
   onClose: () => void;
+  onExcerptToCanvas: (params: { messageId: string; quote: string }) => void;
   onSubmitNewBranch: (params: { messageId: string; quote: string; question: string }) => void;
 }
 
@@ -24,6 +25,7 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
   onExpandChange,
   isStreaming,
   onClose,
+  onExcerptToCanvas,
   onSubmitNewBranch
 }) => {
   const [question, setQuestion] = useState('');
@@ -43,10 +45,8 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
 
   const viewportW = window.innerWidth;
   const viewportH = window.innerHeight;
-  const popWidth = expanded ? 340 : 116;
+  const popWidth = expanded ? 340 : 210;
 
-  // Place at bottom-left of selection: completely clear of ChatGPT's "Ask ChatGPT" (top-center)
-  // AND clear of third-party translation dots (bottom-right)
   const preferredLeft = expanded
     ? draft.rect.left + draft.rect.width / 2 - popWidth / 2
     : draft.rect.left - 8;
@@ -77,24 +77,41 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
       onClick={(e) => e.stopPropagation()}
     >
       {!expanded ? (
-        <button
-          type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          onClick={() => onExpandChange(true)}
-          className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xl ring-2 ring-slate-950 transition hover:bg-emerald-400"
-        >
-          <GitBranchPlus className="h-3.5 w-3.5 text-slate-950" />
-          <span>划线追问</span>
-        </button>
+        <div className="flex items-center gap-1 rounded-full border border-slate-700/90 bg-slate-900/95 p-1 shadow-2xl backdrop-blur-md">
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onClick={() => onExcerptToCanvas({ messageId: draft.messageId, quote: draft.quote })}
+            className="flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/35"
+            title="像 MarginNote 一样直接摘录成右侧白板卡片（不发消息）"
+          >
+            <BookmarkPlus className="h-3.5 w-3.5" />
+            <span>摘录成卡</span>
+          </button>
+
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onClick={() => onExpandChange(true)}
+            className="flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            title="针对选中文字发起追问，并在白板自动生成分支节点"
+          >
+            <GitBranchPlus className="h-3.5 w-3.5" />
+            <span>划线追问</span>
+          </button>
+        </div>
       ) : (
         <div className="w-[340px] rounded-2xl border border-emerald-500/50 bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur-md">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span>新建分支追问（复用当前原生模型）</span>
+              <span>划线分叉追问（自动同步至白板新节点）</span>
             </div>
             <button
               type="button"

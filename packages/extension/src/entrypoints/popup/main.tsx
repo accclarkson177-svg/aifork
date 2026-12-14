@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { CheckCircle2, Clock, ExternalLink, GitBranch, Sparkles } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, Sparkles } from 'lucide-react';
 import { PLATFORM_ROADMAP } from '../../adapters';
 import './style.css';
 
@@ -8,17 +8,15 @@ const PopupApp: React.FC = () => {
   return (
     <div className="w-[320px] bg-slate-950 p-4 text-slate-100">
       <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30">
-            <GitBranch className="h-4 w-4" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <img src="/icon/48.png" alt="AIFork" className="h-8 w-8 rounded-lg shadow" />
           <div>
             <h1 className="text-sm font-bold">AIFork</h1>
-            <p className="text-[11px] text-slate-400">划线分支追问 & 可视化思维导图</p>
+            <p className="text-[11px] text-slate-400">划线分支追问 & 导图白板</p>
           </div>
         </div>
         <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-          v0.1.0
+          v0.2.1
         </span>
       </div>
 

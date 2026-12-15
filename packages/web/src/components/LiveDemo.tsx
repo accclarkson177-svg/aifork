@@ -35,6 +35,7 @@ interface DemoLink {
   sourceSide: AnchorSide;
   target: string;
   targetSide: AnchorSide;
+  dashed?: boolean;
 }
 
 const KIND_META: Record<CardKind, { label: string; badge: string }> = {
@@ -56,9 +57,17 @@ const INITIAL_CARDS: DemoCard[] = [
     id: 'c_qa',
     kind: 'qa',
     color: 'sky',
-    title: '泰勒公式的推导与余项选择',
+    title: '第 1 轮：泰勒公式的推导直觉',
     content: '用高次多项式在邻域逼近光滑函数，令各阶导数在展开点逐一对齐。',
-    position: { x: 22, y: 36 }
+    position: { x: 22, y: 28 }
+  },
+  {
+    id: 'c_qa2',
+    kind: 'qa',
+    color: 'sky',
+    title: '第 2 轮：两个余项分别怎么选？',
+    content: '全局区间估误差选拉格朗日余项；局部趋近求极限选佩亚诺余项。',
+    position: { x: 22, y: 222 }
   },
   {
     id: 'c_exc',
@@ -66,8 +75,8 @@ const INITIAL_CARDS: DemoCard[] = [
     color: 'amber',
     quote: '拉格朗日中值定理',
     title: '核心误差上界依据',
-    content: '批注：证明不等式或估计全局近似误差时必选此项。',
-    position: { x: 328, y: 24 }
+    content: '批注：证明不等式或估计截断误差上界时必选此项。',
+    position: { x: 332, y: 24 }
   },
   {
     id: 'c_br',
@@ -76,22 +85,21 @@ const INITIAL_CARDS: DemoCard[] = [
     quote: '佩亚诺余项 o((x-x₀)ⁿ)',
     title: '求极限时为何优先用佩亚诺余项？',
     content: '只需局部 n 阶可导，高阶无穷小在 x → x₀ 极限化简中最简洁。',
-    position: { x: 328, y: 208 }
-  },
-  {
-    id: 'c_note',
-    kind: 'note',
-    color: 'violet',
-    title: '复习口诀归纳',
-    content: '局部求极限用佩亚诺；区间估误差用拉格朗日。',
-    position: { x: 22, y: 222 }
+    position: { x: 332, y: 214 }
   }
 ];
 
 const INITIAL_LINKS: DemoLink[] = [
+  {
+    id: 'l_turn',
+    source: 'c_qa',
+    sourceSide: 'bottom',
+    target: 'c_qa2',
+    targetSide: 'top',
+    dashed: true
+  },
   { id: 'l1', source: 'c_qa', sourceSide: 'right', target: 'c_exc', targetSide: 'left' },
-  { id: 'l2', source: 'c_qa', sourceSide: 'right', target: 'c_br', targetSide: 'left' },
-  { id: 'l3', source: 'c_exc', sourceSide: 'bottom', target: 'c_note', targetSide: 'right' }
+  { id: 'l2', source: 'c_qa2', sourceSide: 'right', target: 'c_br', targetSide: 'left' }
 ];
 
 const SIDES: Array<{ side: AnchorSide; style: React.CSSProperties }> = [
@@ -629,6 +637,17 @@ export const LiveDemo: React.FC = () => {
                       <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1d1d1f" />
                     </marker>
                     <marker
+                      id="demo-arrow-dashed"
+                      viewBox="0 0 10 10"
+                      refX="8"
+                      refY="5"
+                      markerWidth="6.5"
+                      markerHeight="6.5"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#86868b" />
+                    </marker>
+                    <marker
                       id="demo-arrow-sel"
                       viewBox="0 0 10 10"
                       refX="8"
@@ -666,9 +685,16 @@ export const LiveDemo: React.FC = () => {
                         <path
                           d={d}
                           fill="none"
-                          stroke={isSel ? '#0071e3' : '#1d1d1f'}
-                          strokeWidth={isSel ? 2.4 : 1.7}
-                          markerEnd={isSel ? 'url(#demo-arrow-sel)' : 'url(#demo-arrow)'}
+                          stroke={isSel ? '#0071e3' : lnk.dashed ? '#86868b' : '#1d1d1f'}
+                          strokeWidth={isSel ? 2.4 : 1.75}
+                          strokeDasharray={lnk.dashed ? '5 4' : undefined}
+                          markerEnd={
+                            isSel
+                              ? 'url(#demo-arrow-sel)'
+                              : lnk.dashed
+                                ? 'url(#demo-arrow-dashed)'
+                                : 'url(#demo-arrow)'
+                          }
                         />
                         {isSel && (
                           <g
@@ -973,8 +999,34 @@ export const LiveDemo: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pointer-events-none absolute bottom-3.5 right-4 z-20 rounded-full border border-black/[0.06] bg-white/95 px-3 py-1 text-[10.5px] font-medium text-[#424245] shadow-sm backdrop-blur">
-                左键拖圆点连线 · 点连线可删 · 右键平移 · 滚轮缩放
+              <div className="pointer-events-none absolute bottom-3 right-3.5 z-20 flex flex-wrap items-center gap-2.5 rounded-full border border-black/10 bg-white/95 px-3 py-1.5 text-[10.5px] font-medium text-[#424245] shadow-sm backdrop-blur">
+                <span className="inline-flex items-center gap-1.5">
+                  <svg width="22" height="10" viewBox="0 0 24 10" className="shrink-0">
+                    <line x1="1" y1="5" x2="18" y2="5" stroke="#1d1d1f" strokeWidth="1.8" />
+                    <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#1d1d1f" />
+                  </svg>
+                  <span>
+                    <strong className="font-semibold text-[#1d1d1f]">实线</strong> 分叉追问 / 逻辑连线
+                  </span>
+                </span>
+                <span className="h-3 w-px bg-black/10" />
+                <span className="inline-flex items-center gap-1.5">
+                  <svg width="22" height="10" viewBox="0 0 24 10" className="shrink-0">
+                    <line
+                      x1="1"
+                      y1="5"
+                      x2="18"
+                      y2="5"
+                      stroke="#86868b"
+                      strokeWidth="1.8"
+                      strokeDasharray="3.5 2.5"
+                    />
+                    <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#86868b" />
+                  </svg>
+                  <span>
+                    <strong className="font-semibold text-[#1d1d1f]">虚线</strong> 原对话先后脉络
+                  </span>
+                </span>
               </div>
             </div>
           </div>

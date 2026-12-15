@@ -474,6 +474,17 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
               <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1d1d1f" />
             </marker>
             <marker
+              id="aifork-arrow-dashed"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="6.5"
+              markerHeight="6.5"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#86868b" />
+            </marker>
+            <marker
               id="aifork-arrow-selected"
               viewBox="0 0 10 10"
               refX="8"
@@ -528,7 +539,13 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
                   stroke={isSelected ? '#0071e3' : link.dashed ? '#86868b' : '#1d1d1f'}
                   strokeWidth={isSelected ? 2.6 : 1.8}
                   strokeDasharray={link.dashed ? '5 4' : undefined}
-                  markerEnd={isSelected ? 'url(#aifork-arrow-selected)' : 'url(#aifork-arrow)'}
+                  markerEnd={
+                    isSelected
+                      ? 'url(#aifork-arrow-selected)'
+                      : link.dashed
+                        ? 'url(#aifork-arrow-dashed)'
+                        : 'url(#aifork-arrow)'
+                  }
                   style={{ pointerEvents: 'none' }}
                 />
 
@@ -650,6 +667,37 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         >
           <Maximize className="h-3.5 w-3.5" />
         </button>
+      </div>
+
+      {/* Bottom-right Visual Legend: Solid Arrow vs Dashed Arrow */}
+      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-wrap items-center gap-2.5 rounded-full border border-black/10 bg-white/95 px-3 py-1.5 text-[11px] text-[#424245] shadow-sm backdrop-blur">
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="24" height="10" viewBox="0 0 24 10" className="shrink-0">
+            <line x1="1" y1="5" x2="18" y2="5" stroke="#1d1d1f" strokeWidth="1.8" />
+            <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#1d1d1f" />
+          </svg>
+          <span>
+            <strong className="font-semibold text-[#1d1d1f]">实线</strong> 分叉追问 / 逻辑关联
+          </span>
+        </span>
+        <span className="h-3 w-px bg-black/10" />
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="24" height="10" viewBox="0 0 24 10" className="shrink-0">
+            <line
+              x1="1"
+              y1="5"
+              x2="18"
+              y2="5"
+              stroke="#86868b"
+              strokeWidth="1.8"
+              strokeDasharray="3.5 2.5"
+            />
+            <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#86868b" />
+          </svg>
+          <span>
+            <strong className="font-semibold text-[#1d1d1f]">虚线</strong> 原对话先后脉络
+          </span>
+        </span>
       </div>
     </div>
   );

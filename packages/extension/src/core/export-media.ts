@@ -241,10 +241,21 @@ function renderBoardToCanvas(
     }
   }
 
-  // Subtle Header Watermark
+  // Subtle Header Watermark & Arrow Legend
   ctx.font = `600 13px ${FONT_STACK}`;
   ctx.fillStyle = '#86868b';
   ctx.fillText(`AIFork · ${boardName}`, MARGIN_X - 12, 34);
+
+  ctx.save();
+  ctx.font = `400 11px ${FONT_STACK}`;
+  ctx.fillStyle = '#86868b';
+  ctx.textAlign = 'right';
+  ctx.fillText(
+    '实线 ──▶ 分叉追问 / 逻辑关联    ·    虚线 - - ▶ 原对话先后脉络',
+    logicalW - MARGIN_X + 12,
+    34
+  );
+  ctx.restore();
 
   const offsetX = MARGIN_X - minX;
   const offsetY = HEADER_H + 24 - minY;

@@ -1,13 +1,13 @@
 # AIFork — Margin for AI Chat
 
-> **帮助整理 AI 对话思绪**。在原生 AI 聊天页面（现已支持 **ChatGPT** 与 **Google Gemini**）旁展开一块 MarginNote + Obsidian 式的并排思维白板——随手划词摘录、双击写下批注、自由拉线串联逻辑、原位引用追问，并一键导出高清 **PNG / PDF / `.canvas`**。无需配置 API Key，100% 复用当前对话原生模型。
+> **帮助整理 AI 对话思绪**。在原生 AI 聊天页面（现已支持 **ChatGPT**、**Google Gemini** 与 **DeepSeek**）旁展开一块 MarginNote + Obsidian 式的并排思维白板——随手划词摘录、双击写下批注、自由拉线串联逻辑、原位引用追问，并一键导出高清 **PNG / PDF / `.canvas`**。无需配置 API Key，100% 复用当前对话原生模型。
 
 - **在线官网与实机演示**：http://acxikaly.top/aifork/
-- **当前版本**：`v0.1.1`（ChatGPT + Google Gemini 双平台正式支持）
+- **当前版本**：`v0.1.2`（ChatGPT + Google Gemini + DeepSeek 三平台正式支持）
 
 ---
 
-## ✨ 核心功能（v0.1.1）
+## ✨ 核心功能（v0.1.2）
 
 ### 1. 四种知识卡片体系
 - **摘录卡**：在左侧 AI 回答中划选任意关键句一键静默成卡，不发送多余提问；点击卡片右上角准星可**句子级精准滚回原文并闪烁高亮**。
@@ -18,6 +18,8 @@
 ### 2. 批注、增删与直觉化键鼠操控
 - **双击或点铅笔编辑**：原地修改卡片小标题、摘录内容与多行批注笔记（支持 `Ctrl+Enter` 保存）、四色分类圆点切换、一键删卡（自动清理关联连线）。
 - **左键拖卡片四周圆点**：拉出平滑贝塞尔箭头靠近目标卡片自动磁吸连线；单击任意连线即出现红色 `×` 一键删除（或按 `Delete / Backspace`）。
+  - **实线箭头 (`───▶`)**：代表**分叉追问**或你手动拖出的**主动知识逻辑关联**。
+  - **虚线箭头 (`- - ▶`)**：代表点击「导入对话」时在相邻两轮历史问答间自动串联的**原生对话先后时间脉络**。
 - **右键拖拽平移 + 滚轮缩放**：任意位置按住鼠标右键丝滑平移画布视野，鼠标滚轮以光标为中心无级缩放；拖动分屏中线可自由调节左右宽度比例。
 
 ### 3. 自动保存机制与本地一键导出
@@ -32,9 +34,9 @@
 ## 🗺️ 平台适配路线图
 
 - [x] **Phase 1: ChatGPT** (`chatgpt.com`) — 已支持
-- [x] **Phase 2: Google Gemini** (`gemini.google.com`) — `v0.1.1` 已支持
-- [ ] **Phase 3: DeepSeek** (`chat.deepseek.com`) — 即将推出
-- [ ] **Phase 4: Anthropic Claude** (`claude.ai`) — 规划中
+- [x] **Phase 2: Google Gemini** (`gemini.google.com`) — 已支持
+- [x] **Phase 3: DeepSeek** (`chat.deepseek.com`) — `v0.1.2` 已支持
+- [ ] **Phase 4: Anthropic Claude** (`claude.ai`) — 即将推出
 
 ---
 

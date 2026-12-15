@@ -215,7 +215,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         );
       } else if (!streamingNow) {
         tracker.stableTicks += 1;
-        if (tracker.stableTicks >= 3) {
+        if (tracker.stableTicks >= 6) {
           setCards((prev) =>
             prev.map((c) =>
               c.id === tracker.cardId
@@ -698,7 +698,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         >
           <GitBranch className="h-3.5 w-3.5 text-[#1d1d1f]" />
           <span>AIFork 白板</span>
-          <span className="text-[10px] text-[#6e6e73]">v0.1.1</span>
+          <span className="text-[10px] text-[#6e6e73]">v0.1.2</span>
           {cards.length > 0 && (
             <span className="rounded-full bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {cards.length}
@@ -924,7 +924,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           <footer className="flex items-center justify-between border-t border-black/[0.06] bg-white/95 px-3.5 py-1.5 text-[11px] text-[#6e6e73]">
             <span>左键拖圆点连线 · 右键拖动平移 · 滚轮缩放 · 点连线可删</span>
             <span>
-              {cards.length} 卡 / {links.length} 线 · 本地扩展独立保存 (v0.1.0)
+              {cards.length} 卡 / {links.length} 线 · 本地扩展独立保存 (v0.1.2)
             </span>
           </footer>
         </aside>

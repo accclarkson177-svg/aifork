@@ -32,6 +32,8 @@ export function ensureHostStyles(): void {
       overflow-x: hidden !important;
     }
     html.aifork-split-active body > div:first-of-type,
+    html.aifork-split-active #root,
+    html.aifork-split-active #root > div:first-of-type,
     html.aifork-split-active body > chat-app,
     html.aifork-split-active #app-root,
     html.aifork-split-active bard-sidenav-container,

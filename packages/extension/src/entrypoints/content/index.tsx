@@ -7,7 +7,8 @@ export default defineContentScript({
   matches: [
     'https://chatgpt.com/*',
     'https://chat.openai.com/*',
-    'https://gemini.google.com/*'
+    'https://gemini.google.com/*',
+    'https://chat.deepseek.com/*'
   ],
   cssInjectionMode: 'ui',
   runAt: 'document_idle',

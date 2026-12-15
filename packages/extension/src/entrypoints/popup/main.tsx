@@ -20,14 +20,14 @@ const PopupApp: React.FC = () => {
           </div>
         </div>
         <span className="rounded-full bg-black/[0.06] px-2.5 py-0.5 text-[10px] font-medium text-[#6e6e73]">
-          v0.1.1
+          v0.1.2
         </span>
       </div>
 
       <div className="mb-3.5 rounded-2xl border border-black/[0.06] bg-white p-3 text-xs leading-relaxed shadow-sm">
         <div className="mb-1.5 font-semibold text-[#1d1d1f]">使用方式</div>
         <ol className="list-inside list-decimal space-y-1 text-[11px] text-[#6e6e73]">
-          <li>在 ChatGPT / Gemini 回答中划选任意词句</li>
+          <li>在 ChatGPT / Gemini / DeepSeek 回答中划选任意词句</li>
           <li>选择「摘录成卡」或「划线追问」开启右屏白板</li>
           <li>自由拖拽卡片、连线推导或导出 .canvas</li>
         </ol>
@@ -71,6 +71,15 @@ const PopupApp: React.FC = () => {
             className="flex items-center gap-1 font-medium text-[#1d1d1f] hover:underline"
           >
             <span>Gemini</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://chat.deepseek.com"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1 font-medium text-[#1d1d1f] hover:underline"
+          >
+            <span>DeepSeek</span>
             <ExternalLink className="h-3 w-3" />
           </a>
         </div>

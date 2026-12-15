@@ -17,13 +17,13 @@ import {
 import { LiveDemo } from './components/LiveDemo';
 
 const REPO_URL = 'https://github.com/accclarkson177-svg/aifork';
-const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.1.1.zip`;
+const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.1.2.zip`;
 
 export const App: React.FC = () => {
   const triggerDownload = () => {
     const a = document.createElement('a');
     a.href = DIRECT_ZIP_URL;
-    a.download = 'aifork-v0.1.1-chrome.zip';
+    a.download = 'aifork-v0.1.2-chrome.zip';
     a.click();
   };
 
@@ -86,7 +86,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
             onClick={triggerDownload}
           >
-            下载 v0.1.1
+            下载 v0.1.2
           </Button>
         </Glass>
       </header>
@@ -120,7 +120,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-4 w-4" />}
             onClick={triggerDownload}
           >
-            下载浏览器扩展 v0.1.1 (.zip)
+            下载浏览器扩展 v0.1.2 (.zip)
           </Button>
 
           <Button
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
         </div>
 
         <p className="mt-4 text-xs font-medium text-[#515154]">
-          100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT 与 Google Gemini（DeepSeek / Claude 即将推出）
+          100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT、Google Gemini 与 DeepSeek（Claude 即将推出）
         </p>
       </section>
 
@@ -283,6 +283,41 @@ export const App: React.FC = () => {
                       以光标为中心无级缩放，亦可拖动分屏中线自由调节左右屏宽比。
                     </p>
                   </div>
+                  <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4 sm:col-span-2">
+                    <div className="mb-2 text-[13px] font-semibold text-[#1d1d1f]">
+                      实线箭头 vs 虚线箭头：一眼区分「逻辑重构」与「对话时序」
+                    </div>
+                    <div className="grid gap-2.5 text-[12.5px] leading-[1.6] text-[#424245] sm:grid-cols-2">
+                      <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
+                        <svg width="28" height="12" viewBox="0 0 28 12" className="mt-1 shrink-0">
+                          <line x1="1" y1="6" x2="21" y2="6" stroke="#1d1d1f" strokeWidth="2" />
+                          <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#1d1d1f" />
+                        </svg>
+                        <span>
+                          <strong className="font-semibold text-[#1d1d1f]">实线箭头</strong>
+                          ：手动拖圆点建立的知识关联，以及「划线追问 / 卡片追问」生成的父子推导分支。
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
+                        <svg width="28" height="12" viewBox="0 0 28 12" className="mt-1 shrink-0">
+                          <line
+                            x1="1"
+                            y1="6"
+                            x2="21"
+                            y2="6"
+                            stroke="#86868b"
+                            strokeWidth="2"
+                            strokeDasharray="4 3"
+                          />
+                          <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#86868b" />
+                        </svg>
+                        <span>
+                          <strong className="font-semibold text-[#1d1d1f]">虚线箭头</strong>
+                          ：点击「导入对话」时在相邻问答轮次间自动串联的原生对话先后时间脉络。
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -352,7 +387,7 @@ export const App: React.FC = () => {
                   <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     chrome.storage.local
                   </code>{' '}
-                  + 本地双写）：切换历史对话自动恢复原白板，新开对话则自动分配干净的新画布；亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话主题画布</strong>，把 ChatGPT 与 Gemini 的卡片汇总同屏。卸载扩展会清空浏览器扩展库，重要成果建议随时导出{' '}
+                  + 本地双写）：切换历史对话自动恢复原白板，新开对话则自动分配干净的新画布；亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话主题画布</strong>，把 ChatGPT、Gemini 与 DeepSeek 的卡片汇总同屏。卸载扩展会清空浏览器扩展库，重要成果建议随时导出{' '}
                   <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     .canvas
                   </code>{' '}
@@ -416,7 +451,7 @@ export const App: React.FC = () => {
               {
                 num: '1',
                 title: '下载并解压 .zip',
-                body: '点击本页按钮下载 aifork-v0.1.1-chrome.zip，将其解压到电脑任意固定目录。'
+                body: '点击本页按钮下载 aifork-v0.1.2-chrome.zip，将其解压到电脑任意固定目录。'
               },
               {
                 num: '2',
@@ -426,7 +461,7 @@ export const App: React.FC = () => {
               {
                 num: '3',
                 title: '加载解压文件夹',
-                body: '点击左上角「加载已解压的扩展程序」选择解压目录，刷新 ChatGPT 或 Google Gemini 即可看到右下角「AIFork 白板」。'
+                body: '点击左上角「加载已解压的扩展程序」选择解压目录，刷新 ChatGPT、Gemini 或 DeepSeek 即可看到右下角「AIFork 白板」。'
               }
             ].map((step) => (
               <div
@@ -460,15 +495,15 @@ export const App: React.FC = () => {
 
           <div className="divide-y divide-black/[0.06] rounded-[28px] border border-black/[0.06] bg-white/90 px-6 shadow-[0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl">
             {[
-              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.1 已支持', active: true },
+              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.2 已支持', active: true },
               {
                 name: 'Google Gemini',
                 domain: 'gemini.google.com',
-                state: 'v0.1.1 已支持',
+                state: 'v0.1.2 已支持',
                 active: true
               },
-              { name: 'DeepSeek', domain: 'chat.deepseek.com', state: '即将推出', active: false },
-              { name: 'Claude', domain: 'claude.ai', state: '规划中', active: false }
+              { name: 'DeepSeek', domain: 'chat.deepseek.com', state: 'v0.1.2 已支持', active: true },
+              { name: 'Claude', domain: 'claude.ai', state: '即将推出', active: false }
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between py-4 text-sm">
                 <div>
@@ -494,7 +529,7 @@ export const App: React.FC = () => {
           <span className="font-medium">AIFork · Margin for AI Chat · MIT License</span>
           <div className="flex items-center gap-5 font-medium">
             <button type="button" onClick={triggerDownload} className="hover:text-[#1d1d1f]">
-              下载 v0.1.1 (.zip)
+              下载 v0.1.2 (.zip)
             </button>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-[#1d1d1f]">
               GitHub 仓库

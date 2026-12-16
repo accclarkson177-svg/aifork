@@ -98,12 +98,11 @@ export const App: React.FC = () => {
         </p>
 
         <h1 className="mx-auto mb-5 max-w-3xl text-[40px] font-semibold leading-[1.1] tracking-[-0.04em] text-[#1d1d1f] sm:text-[58px]">
-          理清每一场 AI 对话的思绪。
+          理清每一场 AI 对话的思绪
         </h1>
 
         <p className="mx-auto mb-9 max-w-2xl text-[17px] font-normal leading-[1.65] tracking-[-0.01em] text-[#424245] sm:text-[19px]">
-          长对话越聊越厚，核心结论却总在上下翻页中迷失。AIFork
-          在原聊天页面旁展开一块并排思维白板——把关键回答
+          把关键回答
           <strong className="font-semibold text-[#1d1d1f]">摘录成卡</strong>、
           <strong className="font-semibold text-[#1d1d1f]">双击写下批注</strong>、
           <strong className="font-semibold text-[#1d1d1f]">拉线串起逻辑</strong>、
@@ -136,7 +135,7 @@ export const App: React.FC = () => {
         </div>
 
         <p className="mt-4 text-xs font-medium text-[#515154]">
-          100% 复用当前网页原生模型与上下文 · 无需 API Key · 现已支持 ChatGPT、Google Gemini 与 DeepSeek（Claude 即将推出）
+          ChatGPT、Google Gemini 与 DeepSeek（Claude 即将推出）
         </p>
       </section>
 

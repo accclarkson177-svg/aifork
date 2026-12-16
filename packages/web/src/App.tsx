@@ -147,15 +147,15 @@ export const App: React.FC = () => {
       {/* Section 1: The Four Card Types — Seamless Stage + Generous Apple Pastel Washes */}
       <section id="cards" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="mb-12 max-w-2xl">
+          <div className="mb-10 max-w-2xl">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
-              Four Knowledge Cards
+              Four Cards
             </p>
-            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[42px]">
-              四种卡片，装下思考的每个切面。
+            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[40px]">
+              四种卡片
             </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-[#424245]">
-              全面支持 Markdown 富文本（标题、加粗、列表、代码块）与长链接自动换行点击跳转；点击旋转小三角（▶ → ▼）展开全文时下方卡片自动顺滑避让、零重叠不打架，并支持四色标签切换、多行批注与一键删除。
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#424245]">
+              均支持 Markdown 富文本、超链接跳转、小三角 ▶ 全文展开（自动避让不重叠）与四色标签。
             </p>
           </div>
 
@@ -167,8 +167,8 @@ export const App: React.FC = () => {
                 badge: '摘录卡',
                 badgeStyle: 'bg-white/75 text-amber-900 ring-1 ring-amber-700/15',
                 surfaceClass: 'apple-card-amber border-amber-500/20',
-                title: '左屏划词，静默成卡',
-                desc: '在 AI 回答中划选任意关键句或公式点击「摘录成卡」，不打断阅读、不发送多余提问，直接生成纯净原文卡片，点击准星即可句子级精准滚回原文并高亮闪烁。'
+                title: '划词成卡',
+                desc: '左屏划选回答点击「摘录成卡」，生成独立原文卡片；点准星滚回原句。'
               },
               {
                 icon: GitBranchPlus,
@@ -176,8 +176,8 @@ export const App: React.FC = () => {
                 badge: '追问卡',
                 badgeStyle: 'bg-white/75 text-[#1d1d1f] ring-1 ring-black/10',
                 surfaceClass: 'apple-card-slate border-slate-400/25',
-                title: '原位引用，分叉追问',
-                desc: '划选不懂的细节或在任意卡片底部点击「追问」，自动向当前对话发送带原文引用的自然提问，左侧原生模型的流式回答实时同步进新连出的追问子节点。'
+                title: '引用追问',
+                desc: '划选词句或点卡片「追问」带引用提问，模型回答实时同步至新子节点。'
               },
               {
                 icon: MessageSquare,
@@ -185,8 +185,8 @@ export const App: React.FC = () => {
                 badge: '对话轮次',
                 badgeStyle: 'bg-white/75 text-[#005bb5] ring-1 ring-[#0071e3]/20',
                 surfaceClass: 'apple-card-sky border-sky-400/25',
-                title: '整场问答，一键上墙',
-                desc: '点击白板顶栏「导入对话」，可将左侧整场历史问答按轮次批量转化为结构化卡片链，再按你自己的理解拆解重组。'
+                title: '导入对话',
+                desc: '点击顶栏「导入对话」，将左侧整场问答按轮次批量转为卡片链。'
               },
               {
                 icon: StickyNote,
@@ -194,8 +194,8 @@ export const App: React.FC = () => {
                 badge: '便签',
                 badgeStyle: 'bg-white/75 text-indigo-800 ring-1 ring-indigo-500/20',
                 surfaceClass: 'apple-card-violet border-indigo-400/25',
-                title: '个人批注与灵感便签',
-                desc: '点击顶栏「+ 便签」随时新建空白思考卡，把跨轮次的对比总结、易错点口诀或推导心得直接钉在导图节点旁。'
+                title: '空白便签',
+                desc: '点击顶栏「+ 便签」，随时新建空白卡片记录个人批注与笔记。'
               }
             ].map((card) => (
               <div
@@ -216,10 +216,10 @@ export const App: React.FC = () => {
                       {card.badge}
                     </span>
                   </div>
-                  <h3 className="mb-2.5 text-lg font-semibold tracking-tight text-[#1d1d1f]">
+                  <h3 className="mb-2 text-lg font-semibold tracking-tight text-[#1d1d1f]">
                     {card.title}
                   </h3>
-                  <p className="text-[13.5px] leading-[1.68] text-[#3a3a3c]">{card.desc}</p>
+                  <p className="text-[13.5px] leading-[1.65] text-[#3a3a3c]">{card.desc}</p>
                 </div>
               </div>
             ))}
@@ -227,15 +227,15 @@ export const App: React.FC = () => {
         </div>
       </section>
 
-      {/* Section 2: Apple Bento Grid — Floating Translucent Porcelain Cards on Continuous Stage */}
+      {/* Section 2: Apple Bento Grid — Concise Functional Specs */}
       <section id="controls" className="py-20">
         <div className="mx-auto max-w-6xl px-6">
-          <div className="mb-12 max-w-2xl">
+          <div className="mb-10 max-w-2xl">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
-              Crafted Interactions
+              Controls & Export
             </p>
-            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[42px]">
-              每一个手势与按键，都各司其职。
+            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1d1d1f] sm:text-[40px]">
+              交互与导出
             </h2>
           </div>
 
@@ -251,50 +251,47 @@ export const App: React.FC = () => {
                   <MousePointer className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-4 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  清晰的鼠标左右键与连线逻辑
+                  鼠标左右键与连线
                 </h3>
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
-                    <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      鼠标左键：锁定圆点连线 · 删线 · 拖卡与平移
+                    <div className="mb-1 text-[13px] font-semibold text-[#1d1d1f]">
+                      鼠标左键
                     </div>
-                    <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      按住左键拖卡片上下左右圆点，<strong className="font-semibold text-[#1d1d1f]">100% 锁定你选中的圆点方向</strong>拉出自定义虚线（绝不自动改点）；左键单击任意连线浮现红色{' '}
+                    <p className="text-[12.5px] leading-[1.6] text-[#424245]">
+                      拖圆点（锁定所选方向）连虚线；点连线删除{' '}
                       <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
                         ×
                       </code>{' '}
-                      删除与{' '}
+                      或重置{' '}
                       <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
                         ↺
-                      </code>{' '}
-                      重置形状；左键拖卡片自动防重叠避让，左键拖空白网格丝滑平移画布（配合滚轮无级缩放）。
+                      </code>
+                      ；拖卡片移动，拖空白平移（滚轮缩放）。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
-                    <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      鼠标右键：按住连线自由拉伸多处平滑凹凸
+                    <div className="mb-1 text-[13px] font-semibold text-[#1d1d1f]">
+                      鼠标右键
                     </div>
-                    <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      在算法默认算出最优避障路径的基础上，对准任意实线或虚线<strong className="font-semibold text-[#1d1d1f]">按住鼠标右键拖动</strong>，连线即跟随光标实时凹凸塑形，一条线支持捏出多个平滑波峰波谷；拉伸定型后<strong className="font-semibold text-[#1d1d1f]">依然保持对所有卡片与其他连线的动态避障</strong>。
+                    <p className="text-[12.5px] leading-[1.6] text-[#424245]">
+                      按住任意连线拖动，跟随光标自由拉伸多处平滑凹凸，定型后仍自动避开卡片与其他连线。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4 sm:col-span-2">
-                    <div className="mb-2 text-[13px] font-semibold text-[#1d1d1f]">
-                      实线箭头 vs 虚线箭头：一眼区分「原对话脉络」与「自定义连线」
-                    </div>
-                    <div className="grid gap-2.5 text-[12.5px] leading-[1.6] text-[#424245] sm:grid-cols-2">
-                      <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
-                        <svg width="28" height="12" viewBox="0 0 28 12" className="mt-1 shrink-0">
+                    <div className="grid gap-2.5 text-[12.5px] leading-[1.55] text-[#424245] sm:grid-cols-2">
+                      <div className="flex items-center gap-2 rounded-xl bg-white/85 px-3 py-2">
+                        <svg width="26" height="12" viewBox="0 0 28 12" className="shrink-0">
                           <line x1="1" y1="6" x2="21" y2="6" stroke="#1d1d1f" strokeWidth="2" />
                           <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#1d1d1f" />
                         </svg>
                         <span>
-                          <strong className="font-semibold text-[#1d1d1f]">实线箭头</strong>
-                          ：「导入对话」自动串联的原生问答先后脉络，以及「划线追问 / 卡片追问」生成的父子推导分支。
+                          <strong className="font-semibold text-[#1d1d1f]">实线</strong>
+                          ：原对话先后脉络与分叉追问
                         </span>
                       </div>
-                      <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
-                        <svg width="28" height="12" viewBox="0 0 28 12" className="mt-1 shrink-0">
+                      <div className="flex items-center gap-2 rounded-xl bg-white/85 px-3 py-2">
+                        <svg width="26" height="12" viewBox="0 0 28 12" className="shrink-0">
                           <line
                             x1="1"
                             y1="6"
@@ -307,8 +304,8 @@ export const App: React.FC = () => {
                           <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#515154" />
                         </svg>
                         <span>
-                          <strong className="font-semibold text-[#1d1d1f]">虚线箭头</strong>
-                          ：你按自己的思考逻辑，用鼠标左键拖动卡片四周圆点手动建立的跨卡片自定义关联。
+                          <strong className="font-semibold text-[#1d1d1f]">虚线</strong>
+                          ：左键拖圆点建立的自定义连线
                         </span>
                       </div>
                     </div>
@@ -328,42 +325,28 @@ export const App: React.FC = () => {
                   <PencilLine className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-3.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  富文本超链接、零重叠与批注
+                  展开、批注与排版
                 </h3>
-                <ul className="space-y-3 text-[13.5px] leading-[1.68] text-[#424245]">
+                <ul className="space-y-2.5 text-[13.5px] leading-[1.6] text-[#424245]">
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
                     <span>
-                      <strong className="font-semibold text-[#1d1d1f]">
-                        旋转小三角展开 & 卡片零重叠
-                      </strong>
-                      ：支持富文本与长网址自动换行点击打开；点小三角{' '}
-                      <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
-                        ▶
-                      </code>{' '}
-                      展开全文时自动瀑布式推开下方卡片，绝不重叠打架。
+                      <strong className="font-semibold text-[#1d1d1f]">小三角 ▶ 展开</strong>
+                      ：支持富文本与长链接换行点击，展开自动推开下方卡片。
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
                     <span>
-                      <strong className="font-semibold text-[#1d1d1f]">
-                        双击卡片或点铅笔写批注
-                      </strong>
-                      ：原地编辑小标题、富文本与链接（{' '}
-                      <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
-                        Ctrl+Enter
-                      </code>{' '}
-                      保存）。
+                      <strong className="font-semibold text-[#1d1d1f]">双击写批注</strong>
+                      ：双击卡片或点铅笔原地编辑标题与正文。
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <LocateFixed className="mt-0.5 h-4 w-4 shrink-0 text-[#0071e3]" />
                     <span>
-                      <strong className="font-semibold text-[#1d1d1f]">
-                        句子级原文回跳 & 二维智能排版
-                      </strong>
-                      ：点准星精准滚回左屏原句闪烁；点「自动排版」按所选上下左右圆点方向二维对齐。
+                      <strong className="font-semibold text-[#1d1d1f]">回跳与排版</strong>
+                      ：点准星定位左屏原文；点「自动排版」二维对齐卡片。
                     </span>
                   </li>
                 </ul>
@@ -380,19 +363,11 @@ export const App: React.FC = () => {
                 >
                   <FolderKanban className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
-                <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  自动实时保存 & 跨平台独立画布
+                <h3 className="mb-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  自动保存 & 独立画布
                 </h3>
-                <p className="text-[13.5px] leading-[1.68] text-[#424245]">
-                  每次制卡、连线或写批注均<strong className="font-semibold text-[#1d1d1f]">默认实时自动保存</strong>（扩展独立库{' '}
-                  <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
-                    chrome.storage.local
-                  </code>{' '}
-                  + 本地双写）：切换历史对话自动恢复原白板，新开对话则自动分配干净的新画布；亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话主题画布</strong>，把 ChatGPT、Gemini 与 DeepSeek 的卡片汇总同屏。卸载扩展会清空浏览器扩展库，重要成果建议随时导出{' '}
-                  <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
-                    .canvas
-                  </code>{' '}
-                  归档。
+                <p className="text-[13.5px] leading-[1.65] text-[#424245]">
+                  所有修改实时保存在本地浏览器扩展中。每场对话独立对应专属画布，也可在左上角新建跨对话画布汇总多平台卡片。
                 </p>
               </div>
             </div>
@@ -415,19 +390,17 @@ export const App: React.FC = () => {
                     <FileText className="h-5 w-5 text-[#1d1d1f]" />
                   </Glass>
                 </div>
-                <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  一键导出全画布高清 PNG、单页 PDF 与 Obsidian .canvas
+                <h3 className="mb-2.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  导出 PNG、PDF 与 .canvas
                 </h3>
-                <p className="text-[14px] leading-[1.7] text-[#424245]">
-                  画布右上角内置三合一导出胶囊：采用 2.5× 高分率离屏矢量渲染引擎，不受当前窗口可视区域限制，一次性完整导出整张高清{' '}
-                  <strong className="font-semibold text-[#1d1d1f]">PNG 图片</strong>
-                  或长宽自适应的
-                  <strong className="font-semibold text-[#1d1d1f]">单页 PDF 文档</strong>
-                  （方便插入平板笔记或打印复习）；同时支持双向保存与打开标准{' '}
+                <p className="text-[14px] leading-[1.65] text-[#424245]">
+                  点击画布右上角一键导出整张全画布高清{' '}
+                  <strong className="font-semibold text-[#1d1d1f]">PNG</strong>、单页{' '}
+                  <strong className="font-semibold text-[#1d1d1f]">PDF</strong>，或双向打开与保存兼容 Obsidian 的{' '}
                   <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     .canvas
                   </code>{' '}
-                  文件，与 Obsidian 白板无缝接力。
+                  文件。
                 </p>
               </div>
             </div>
@@ -438,12 +411,12 @@ export const App: React.FC = () => {
       {/* Setup Guide — Seamless Continuation */}
       <section id="setup" className="py-20">
         <div className="mx-auto max-w-5xl px-6">
-          <div className="mb-12 text-center">
+          <div className="mb-10 text-center">
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#0066cc]">
               Installation
             </p>
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#1d1d1f] sm:text-4xl">
-              三步装入浏览器，即刻开始整理。
+              三步安装
             </h2>
           </div>
 
@@ -451,18 +424,18 @@ export const App: React.FC = () => {
             {[
               {
                 num: '1',
-                title: '下载并解压 .zip',
-                body: '点击本页按钮下载 aifork-v0.2.0-chrome.zip，将其解压到电脑任意固定目录。'
+                title: '下载解压',
+                body: '下载 aifork-v0.2.0-chrome.zip 并解压到本地文件夹。'
               },
               {
                 num: '2',
-                title: '开启扩展开发者模式',
-                body: '在 Chrome 打开 chrome://extensions（Edge 打开 edge://extensions），开启右上角「开发者模式」。'
+                title: '开启开发者模式',
+                body: '打开 chrome://extensions（或 edge://extensions），开启右上角「开发者模式」。'
               },
               {
                 num: '3',
-                title: '加载解压文件夹',
-                body: '点击左上角「加载已解压的扩展程序」选择解压目录，刷新 ChatGPT、Gemini 或 DeepSeek 即可看到右下角「AIFork 白板」。'
+                title: '加载扩展',
+                body: '点击「加载已解压的扩展程序」选定解压目录，刷新网页即可使用。'
               }
             ].map((step) => (
               <div
@@ -472,7 +445,7 @@ export const App: React.FC = () => {
                 <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-[#1d1d1f] text-sm font-semibold text-white">
                   {step.num}
                 </div>
-                <h3 className="mb-2.5 text-lg font-semibold tracking-tight text-[#1d1d1f]">
+                <h3 className="mb-2 text-lg font-semibold tracking-tight text-[#1d1d1f]">
                   {step.title}
                 </h3>
                 <p className="text-sm leading-relaxed text-[#424245]">{step.body}</p>
@@ -485,28 +458,25 @@ export const App: React.FC = () => {
       {/* Roadmap */}
       <section className="pb-24 pt-12">
         <div className="mx-auto max-w-3xl px-6">
-          <div className="mb-8 text-center">
+          <div className="mb-7 text-center">
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[#1d1d1f]">
-              多平台支持路线图
+              支持平台
             </h2>
-            <p className="mt-1.5 text-xs font-medium text-[#515154]">
-              基于统一 SiteAdapter 架构，逐步覆盖四大主流 AI 对话平台
-            </p>
           </div>
 
           <div className="divide-y divide-black/[0.06] rounded-[28px] border border-black/[0.06] bg-white/90 px-6 shadow-[0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl">
             {[
-              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.2.0 已验证支持', active: true },
+              { name: 'ChatGPT', domain: 'chatgpt.com', state: '已支持', active: true },
               {
                 name: 'Google Gemini',
                 domain: 'gemini.google.com',
-                state: 'v0.2.0 已验证支持',
+                state: '已支持',
                 active: true
               },
               {
                 name: 'DeepSeek',
                 domain: 'chat.deepseek.com',
-                state: 'v0.2.0 已验证支持',
+                state: '已支持',
                 active: true
               },
               { name: 'Claude', domain: 'claude.ai', state: '即将推出', active: false }

@@ -155,7 +155,7 @@ export const App: React.FC = () => {
               四种卡片，装下思考的每个切面。
             </h2>
             <p className="mt-3 text-[15.5px] leading-relaxed text-[#424245]">
-              全面支持 Markdown 富文本（标题、加粗、列表、代码块）与长链接自动换行点击跳转；点击旋转小三角（▶ → ▼）展开全文时下方卡片自动顺滑避让、零重叠不打架，并支持四色标签切换、多行批注与一键删除。
+              支持 Markdown 富文本、超链接跳转、小三角 ▶ 全文展开（自动避让零重叠）与四色标签。
             </p>
           </div>
 
@@ -168,7 +168,7 @@ export const App: React.FC = () => {
                 badgeStyle: 'bg-white/75 text-amber-900 ring-1 ring-amber-700/15',
                 surfaceClass: 'apple-card-amber border-amber-500/20',
                 title: '左屏划词，静默成卡',
-                desc: '在 AI 回答中划选任意关键句或公式点击「摘录成卡」，不打断阅读、不发送多余提问，直接生成纯净原文卡片，点击准星即可句子级精准滚回原文并高亮闪烁。'
+                desc: '划选 AI 回答点击「摘录成卡」直接生成原文卡片；点准星滚回原句。'
               },
               {
                 icon: GitBranchPlus,
@@ -177,7 +177,7 @@ export const App: React.FC = () => {
                 badgeStyle: 'bg-white/75 text-[#1d1d1f] ring-1 ring-black/10',
                 surfaceClass: 'apple-card-slate border-slate-400/25',
                 title: '原位引用，分叉追问',
-                desc: '划选不懂的细节或在任意卡片底部点击「追问」，自动向当前对话发送带原文引用的自然提问，左侧原生模型的流式回答实时同步进新连出的追问子节点。'
+                desc: '划选词句或点卡片「追问」带引用提问，回答实时同步进子节点。'
               },
               {
                 icon: MessageSquare,
@@ -186,7 +186,7 @@ export const App: React.FC = () => {
                 badgeStyle: 'bg-white/75 text-[#005bb5] ring-1 ring-[#0071e3]/20',
                 surfaceClass: 'apple-card-sky border-sky-400/25',
                 title: '整场问答，一键上墙',
-                desc: '点击白板顶栏「导入对话」，可将左侧整场历史问答按轮次批量转化为结构化卡片链，再按你自己的理解拆解重组。'
+                desc: '点击顶栏「导入对话」，将左侧整场问答按轮次转为卡片链。'
               },
               {
                 icon: StickyNote,
@@ -195,7 +195,7 @@ export const App: React.FC = () => {
                 badgeStyle: 'bg-white/75 text-indigo-800 ring-1 ring-indigo-500/20',
                 surfaceClass: 'apple-card-violet border-indigo-400/25',
                 title: '个人批注与灵感便签',
-                desc: '点击顶栏「+ 便签」随时新建空白思考卡，把跨轮次的对比总结、易错点口诀或推导心得直接钉在导图节点旁。'
+                desc: '点击顶栏「+ 便签」，新建空白卡片记录个人笔记。'
               }
             ].map((card) => (
               <div
@@ -256,10 +256,10 @@ export const App: React.FC = () => {
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
                     <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      鼠标左键：锁定圆点连线 · 删线 · 拖卡与平移
+                      鼠标左键：锁点连线 · 删线 · 拖卡平移
                     </div>
                     <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      按住左键拖卡片上下左右圆点，<strong className="font-semibold text-[#1d1d1f]">100% 锁定你选中的圆点方向</strong>拉出自定义虚线（绝不自动改点）；左键单击任意连线浮现红色{' '}
+                      拖圆点<strong className="font-semibold text-[#1d1d1f]">锁定所选方向</strong>连虚线；点连线浮现{' '}
                       <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
                         ×
                       </code>{' '}
@@ -267,20 +267,20 @@ export const App: React.FC = () => {
                       <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
                         ↺
                       </code>{' '}
-                      重置形状；左键拖卡片自动防重叠避让，左键拖空白网格丝滑平移画布（配合滚轮无级缩放）。
+                      重置；拖卡片移动，拖空白平移（滚轮缩放）。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
                     <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      鼠标右键：按住连线自由拉伸多处平滑凹凸
+                      鼠标右键：按住连线拉伸凹凸
                     </div>
                     <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      在算法默认算出最优避障路径的基础上，对准任意实线或虚线<strong className="font-semibold text-[#1d1d1f]">按住鼠标右键拖动</strong>，连线即跟随光标实时凹凸塑形，一条线支持捏出多个平滑波峰波谷；拉伸定型后<strong className="font-semibold text-[#1d1d1f]">依然保持对所有卡片与其他连线的动态避障</strong>。
+                      对准连线<strong className="font-semibold text-[#1d1d1f]">按住右键拖动</strong>即可捏出多处平滑凹凸，定型后<strong className="font-semibold text-[#1d1d1f]">仍自动避开卡片与其他连线</strong>。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4 sm:col-span-2">
                     <div className="mb-2 text-[13px] font-semibold text-[#1d1d1f]">
-                      实线箭头 vs 虚线箭头：一眼区分「原对话脉络」与「自定义连线」
+                      实线箭头 vs 虚线箭头
                     </div>
                     <div className="grid gap-2.5 text-[12.5px] leading-[1.6] text-[#424245] sm:grid-cols-2">
                       <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
@@ -290,7 +290,7 @@ export const App: React.FC = () => {
                         </svg>
                         <span>
                           <strong className="font-semibold text-[#1d1d1f]">实线箭头</strong>
-                          ：「导入对话」自动串联的原生问答先后脉络，以及「划线追问 / 卡片追问」生成的父子推导分支。
+                          ：原对话先后脉络与分叉追问。
                         </span>
                       </div>
                       <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
@@ -308,7 +308,7 @@ export const App: React.FC = () => {
                         </svg>
                         <span>
                           <strong className="font-semibold text-[#1d1d1f]">虚线箭头</strong>
-                          ：你按自己的思考逻辑，用鼠标左键拖动卡片四周圆点手动建立的跨卡片自定义关联。
+                          ：左键拖圆点手动建立的自定义连线。
                         </span>
                       </div>
                     </div>
@@ -328,29 +328,29 @@ export const App: React.FC = () => {
                   <PencilLine className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-3.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  富文本超链接、零重叠与批注
+                  展开、批注与排版
                 </h3>
                 <ul className="space-y-3 text-[13.5px] leading-[1.68] text-[#424245]">
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
                     <span>
                       <strong className="font-semibold text-[#1d1d1f]">
-                        旋转小三角展开 & 卡片零重叠
+                        小三角展开零重叠
                       </strong>
-                      ：支持富文本与长网址自动换行点击打开；点小三角{' '}
+                      ：支持富文本与长链接换行点击；点{' '}
                       <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
                         ▶
                       </code>{' '}
-                      展开全文时自动瀑布式推开下方卡片，绝不重叠打架。
+                      展开自动推开下方卡片。
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
                     <span>
                       <strong className="font-semibold text-[#1d1d1f]">
-                        双击卡片或点铅笔写批注
+                        双击写批注
                       </strong>
-                      ：原地编辑小标题、富文本与链接（{' '}
+                      ：双击卡片或点铅笔编辑标题与正文（{' '}
                       <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
                         Ctrl+Enter
                       </code>{' '}
@@ -361,9 +361,9 @@ export const App: React.FC = () => {
                     <LocateFixed className="mt-0.5 h-4 w-4 shrink-0 text-[#0071e3]" />
                     <span>
                       <strong className="font-semibold text-[#1d1d1f]">
-                        句子级原文回跳 & 二维智能排版
+                        原文回跳与排版
                       </strong>
-                      ：点准星精准滚回左屏原句闪烁；点「自动排版」按所选上下左右圆点方向二维对齐。
+                      ：点准星滚回左屏原句；点「自动排版」按连接点方向二维对齐。
                     </span>
                   </li>
                 </ul>
@@ -381,18 +381,18 @@ export const App: React.FC = () => {
                   <FolderKanban className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  自动实时保存 & 跨平台独立画布
+                  自动保存 & 独立画布
                 </h3>
                 <p className="text-[13.5px] leading-[1.68] text-[#424245]">
-                  每次制卡、连线或写批注均<strong className="font-semibold text-[#1d1d1f]">默认实时自动保存</strong>（扩展独立库{' '}
+                  所有操作<strong className="font-semibold text-[#1d1d1f]">实时自动保存</strong>至扩展本地（{' '}
                   <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     chrome.storage.local
                   </code>{' '}
-                  + 本地双写）：切换历史对话自动恢复原白板，新开对话则自动分配干净的新画布；亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话主题画布</strong>，把 ChatGPT、Gemini 与 DeepSeek 的卡片汇总同屏。卸载扩展会清空浏览器扩展库，重要成果建议随时导出{' '}
+                  ）。每场对话独立对应画布，亦可新建<strong className="font-semibold text-[#1d1d1f]">跨对话画布</strong>汇总多平台卡片（卸载前请导出{' '}
                   <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     .canvas
                   </code>{' '}
-                  归档。
+                  备份）。
                 </p>
               </div>
             </div>
@@ -416,18 +416,18 @@ export const App: React.FC = () => {
                   </Glass>
                 </div>
                 <h3 className="mb-3 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  一键导出全画布高清 PNG、单页 PDF 与 Obsidian .canvas
+                  导出 PNG、PDF 与 .canvas
                 </h3>
                 <p className="text-[14px] leading-[1.7] text-[#424245]">
-                  画布右上角内置三合一导出胶囊：采用 2.5× 高分率离屏矢量渲染引擎，不受当前窗口可视区域限制，一次性完整导出整张高清{' '}
-                  <strong className="font-semibold text-[#1d1d1f]">PNG 图片</strong>
-                  或长宽自适应的
-                  <strong className="font-semibold text-[#1d1d1f]">单页 PDF 文档</strong>
-                  （方便插入平板笔记或打印复习）；同时支持双向保存与打开标准{' '}
+                  点击画布右上角一键导出整张高清{' '}
+                  <strong className="font-semibold text-[#1d1d1f]">PNG</strong>
+                  、自适应
+                  <strong className="font-semibold text-[#1d1d1f]">单页 PDF</strong>
+                  ，或双向读写兼容 Obsidian 的{' '}
                   <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
                     .canvas
                   </code>{' '}
-                  文件，与 Obsidian 白板无缝接力。
+                  文件。
                 </p>
               </div>
             </div>

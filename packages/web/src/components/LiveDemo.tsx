@@ -816,7 +816,7 @@ export const LiveDemo: React.FC = () => {
               <span className="h-3 w-3 rounded-full bg-[#febc2e] ring-1 ring-black/10" />
               <span className="h-3 w-3 rounded-full bg-[#28c840] ring-1 ring-black/10" />
               <span className="ml-2.5 text-xs font-medium tracking-tight text-[#424245]">
-                实机体验 · 左键拖圆点连虚线，右键按住连线拉伸凹凸
+                在线实机演示 · 点小三角 ▶ 展开富文本（自动推开不重叠），左键拖圆点连虚线，右键按住连线自由拉伸凹凸
               </span>
             </div>
 
@@ -1002,9 +1002,13 @@ export const LiveDemo: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="mt-5 space-y-1 rounded-2xl bg-[#f5f5f7] px-3.5 py-2.5 text-xs leading-relaxed text-[#424245]">
-                      <div>• 点小三角 <strong>▶</strong> 展开富文本；双击卡片写批注。</div>
-                      <div>• <strong>左键</strong>拖圆点连线 / 点线删除；<strong>右键</strong>按住连线拉伸凹凸。</div>
+                    <div className="mt-5 space-y-1.5 rounded-2xl bg-[#f5f5f7] px-3.5 py-3 text-xs leading-relaxed text-[#424245]">
+                      <div>
+                        • <strong>点击右侧卡片的旋转小三角 ▶</strong>：展开完整富文本与超链接，下方卡片自动顺滑推开不打架。
+                      </div>
+                      <div>
+                        • <strong>左键点连线</strong>可删除；<strong>按住右键拖动任意连线</strong>可捏出多处平滑凹凸（仍自动避开卡片与其他线）。
+                      </div>
                     </div>
                   )}
                 </div>

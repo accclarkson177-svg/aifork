@@ -18,17 +18,20 @@ import {
   buildCleanFollowUpPrompt,
   computeChildPosition,
   computeNewExcerptPosition,
+  estimateCardDimensions,
   exportToObsidianCanvas,
   loadBoardSnapshot,
   loadCustomBoardList,
   makeId,
   parseObsidianCanvasJson,
+  resolveCardCollisions,
   saveBoardSnapshot,
   saveCustomBoardList,
   type AnchorSide,
   type BoardMeta,
   type CanvasCard,
-  type CanvasLink
+  type CanvasLink,
+  type CardBoxDim
 } from '../core/canvas-store';
 import { exportBoardAsPdf, exportBoardAsPng } from '../core/export-media';
 import {
@@ -38,6 +41,11 @@ import {
   setHostSplitScreen,
   syncCanvasHighlights
 } from '../core/highlighter';
+import {
+  selectionRangeToRichMarkdown,
+  stripLeadingPlatformPrefix,
+  stripMarkdownToPlain
+} from '../core/rich-text';
 import { type SelectionDraft, SelectionPopover } from './SelectionPopover';
 import { WhiteboardStage } from './WhiteboardStage';
 
@@ -91,8 +99,20 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   popoverExpandedRef.current = popoverExpanded;
 
   const streamingTrackerRef = useRef<StreamingTracker | null>(null);
+  const cardDimsRef = useRef<Record<string, CardBoxDim>>({});
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleDimsChange = useCallback((nextDims: Record<string, CardBoxDim>) => {
+    cardDimsRef.current = nextDims;
+  }, []);
+
+  const handleResolveCollisions = useCallback(
+    (anchorId: string | null, mode: 'expand' | 'general') => {
+      setCards((prev) => resolveCardCollisions(prev, cardDimsRef.current, { anchorId, mode }));
+    },
+    []
+  );
 
   const handleJumpToCardSource = useCallback(
     (card: CanvasCard) => {
@@ -116,7 +136,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         window.alert('无法解析该 .canvas 文件，请确认格式正确。');
         return;
       }
-      setCards(parsed.cards);
+      setCards(resolveCardCollisions(parsed.cards, {}, { mode: 'general' }));
       setLinks(parsed.links);
     };
     reader.readAsText(file);
@@ -137,7 +157,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     loadBoardSnapshot(activeBoardId, defaultName, isCustom ? 'custom' : 'chat').then((snap) => {
       if (cancelled) return;
       setBoardMeta(snap.meta);
-      setCards(snap.cards);
+      setCards(resolveCardCollisions(snap.cards, {}, { mode: 'general' }));
       setLinks(snap.links);
       setActiveCardId(null);
       setEditingCardId(null);
@@ -237,13 +257,13 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
   useEffect(() => {
     syncDomAndStream();
 
-    let rafId: number | null = null;
+    let throttleTimer: number | null = null;
     const schedule = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
+      if (throttleTimer !== null) return;
+      throttleTimer = window.setTimeout(() => {
+        throttleTimer = null;
         syncDomAndStream();
-      });
+      }, 220);
     };
 
     const observer = new MutationObserver(schedule);
@@ -253,11 +273,11 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       characterData: true
     });
 
-    const interval = window.setInterval(syncDomAndStream, 400);
+    const interval = window.setInterval(syncDomAndStream, 650);
     return () => {
       observer.disconnect();
       window.clearInterval(interval);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (throttleTimer !== null) window.clearTimeout(throttleTimer);
     };
   }, [syncDomAndStream]);
 
@@ -301,10 +321,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         return;
       }
 
+      const richQuote = selectionRangeToRichMarkdown(range);
+
       setPopoverExpanded(false);
       setSelectionDraft({
         messageId: turn.id,
-        quote: text,
+        quote: richQuote || text,
         rect: {
           top: rect.top,
           left: rect.left,
@@ -359,7 +381,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
   // Pure MarginNote Excerpt ("摘录成卡" — clean independent card, ZERO bogus auto-wiring!)
   const handleExcerptToCanvas = useCallback((params: { messageId: string; quote: string }) => {
-    const pos = computeNewExcerptPosition(cardsRef.current);
+    const pos = computeNewExcerptPosition(cardsRef.current, cardDimsRef.current);
     const excerptCard: CanvasCard = {
       id: makeId('exc'),
       kind: 'excerpt',
@@ -372,7 +394,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       position: pos
     };
 
-    setCards((prev) => [...prev, excerptCard]);
+    setCards((prev) =>
+      resolveCardCollisions([...prev, excerptCard], cardDimsRef.current, {
+        anchorId: excerptCard.id,
+        mode: 'general'
+      })
+    );
     setActiveCardId(excerptCard.id);
     setSelectionDraft(null);
     setPopoverExpanded(false);
@@ -410,18 +437,20 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
             id: makeId('qa'),
             kind: 'qa',
             color: 'sky',
-            title: pairedUser ? pairedUser.text.slice(0, 90) : '原对话节点',
+            title: pairedUser
+              ? stripLeadingPlatformPrefix(pairedUser.text).slice(0, 140)
+              : '原对话节点',
             content: targetTurn.text,
             sourceMessageId: targetTurn.id,
             answerTurnId: targetTurn.id,
             status: 'done',
-            position: computeNewExcerptPosition(nextCards)
+            position: computeNewExcerptPosition(nextCards, cardDimsRef.current)
           };
           nextCards.push(parentCard);
         }
       }
 
-      const pos = computeChildPosition(parentCard, nextCards);
+      const pos = computeChildPosition(parentCard, nextCards, cardDimsRef.current);
       const branchCard: CanvasCard = {
         id: makeId('br'),
         kind: 'branch',
@@ -454,7 +483,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         startedAt: Date.now()
       };
 
-      setCards(nextCards);
+      setCards(
+        resolveCardCollisions(nextCards, cardDimsRef.current, {
+          anchorId: branchCard.id,
+          mode: 'general'
+        })
+      );
       setLinks(nextLinks);
       setActiveCardId(branchCard.id);
       setSelectionDraft(null);
@@ -462,7 +496,10 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       setSplitOpen(true);
       window.getSelection()?.removeAllRanges();
 
-      const cleanPrompt = buildCleanFollowUpPrompt(params.quote, params.question);
+      const cleanPrompt = buildCleanFollowUpPrompt(
+        stripMarkdownToPlain(params.quote),
+        params.question
+      );
       await adapter.sendPrompt(cleanPrompt);
     },
     [adapter]
@@ -476,9 +513,10 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         beforeMessages.filter((m) => m.role === 'assistant').map((m) => m.id)
       );
 
-      const contextSnippet =
-        parentCard.quote || parentCard.title || parentCard.content.slice(0, 100);
-      const pos = computeChildPosition(parentCard, cardsRef.current);
+      const contextSnippet = stripMarkdownToPlain(
+        parentCard.quote || parentCard.title || parentCard.content.slice(0, 100)
+      );
+      const pos = computeChildPosition(parentCard, cardsRef.current, cardDimsRef.current);
 
       const childCard: CanvasCard = {
         id: makeId('br'),
@@ -500,7 +538,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         startedAt: Date.now()
       };
 
-      setCards((prev) => [...prev, childCard]);
+      setCards((prev) =>
+        resolveCardCollisions([...prev, childCard], cardDimsRef.current, {
+          anchorId: childCard.id,
+          mode: 'general'
+        })
+      );
       setLinks((prev) => [
         ...prev,
         {
@@ -526,7 +569,13 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
     const nextCards = [...cardsRef.current];
     const nextLinks = [...linksRef.current];
     let prevMainCardId: string | null = null;
-    let cursorY = nextCards.reduce((acc, c) => Math.max(acc, c.position.y), -140) + 190;
+    let cursorY =
+      nextCards.length === 0
+        ? 60
+        : nextCards.reduce((acc, c) => {
+            const d = cardDimsRef.current[c.id] || estimateCardDimensions(c);
+            return Math.max(acc, c.position.y + d.h);
+          }, 0) + 36;
 
     let i = 0;
     while (i < messages.length) {
@@ -549,14 +598,15 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
           id: makeId('qa'),
           kind: 'qa',
           color: 'sky',
-          title: cur.text.slice(0, 100),
+          title: stripLeadingPlatformPrefix(cur.text).slice(0, 160),
           content: next ? next.text : '',
           sourceMessageId: turnKey,
           answerTurnId: next?.id,
           status: 'done',
           position: { x: 60, y: cursorY }
         };
-        cursorY += 195;
+        const est = estimateCardDimensions(qaCard);
+        cursorY += est.h + 36;
         nextCards.push(qaCard);
         if (prevMainCardId) {
           nextLinks.push({
@@ -565,7 +615,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
             sourceSide: 'bottom',
             target: qaCard.id,
             targetSide: 'top',
-            dashed: true
+            dashed: false
           });
         }
         prevMainCardId = qaCard.id;
@@ -574,12 +624,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       i += next ? 2 : 1;
     }
 
-    setCards(nextCards);
+    setCards(resolveCardCollisions(nextCards, cardDimsRef.current, { mode: 'general' }));
     setLinks(nextLinks);
   }, [adapter]);
 
   const handleAddNoteCard = useCallback(() => {
-    const pos = computeNewExcerptPosition(cardsRef.current);
+    const pos = computeNewExcerptPosition(cardsRef.current, cardDimsRef.current);
     const note: CanvasCard = {
       id: makeId('note'),
       kind: 'note',
@@ -589,7 +639,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
       status: 'done',
       position: pos
     };
-    setCards((prev) => [...prev, note]);
+    setCards((prev) =>
+      resolveCardCollisions([...prev, note], cardDimsRef.current, {
+        anchorId: note.id,
+        mode: 'general'
+      })
+    );
     setActiveCardId(note.id);
     setEditingCardId(note.id);
   }, []);
@@ -631,13 +686,18 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
             source,
             sourceSide,
             target,
-            targetSide
+            targetSide,
+            dashed: true
           }
         ];
       });
     },
     []
   );
+
+  const handleUpdateLink = useCallback((linkId: string, patch: Partial<CanvasLink>) => {
+    setLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, ...patch } : l)));
+  }, []);
 
   const handleDeleteLink = useCallback((linkId: string) => {
     setLinks((prev) => prev.filter((l) => l.id !== linkId));
@@ -698,7 +758,7 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
         >
           <GitBranch className="h-3.5 w-3.5 text-[#1d1d1f]" />
           <span>AIFork 白板</span>
-          <span className="text-[10px] text-[#6e6e73]">v0.1.2</span>
+          <span className="text-[10px] text-[#6e6e73]">v0.2.0</span>
           {cards.length > 0 && (
             <span className="rounded-full bg-[#1d1d1f] px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {cards.length}
@@ -777,7 +837,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
               <button
                 type="button"
-                onClick={() => setCards((prev) => autoArrangeCards(prev, linksRef.current))}
+                onClick={() => {
+                  setLinks((prev) =>
+                    prev.map((l) => (l.bends ? { ...l, bends: undefined } : l))
+                  );
+                  setCards((prev) => autoArrangeCards(prev, linksRef.current, cardDimsRef.current));
+                }}
                 className="flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-black/[0.04]"
                 title="按当前连线关系自动整理树状排版"
               >
@@ -879,9 +944,12 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
               onMoveCard={handleMoveCard}
               onDeleteCard={handleDeleteCard}
               onAddLink={handleAddLink}
+              onUpdateLink={handleUpdateLink}
               onDeleteLink={handleDeleteLink}
               onJumpToSource={handleJumpToCardSource}
               onForkAskCard={handleForkFromCard}
+              onDimsChange={handleDimsChange}
+              onResolveCollisions={handleResolveCollisions}
               emptyOverlay={
                 cards.length === 0 ? (
                   <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-8 text-center">
@@ -894,8 +962,8 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
                       </h3>
                       <ul className="mb-4 space-y-1.5 text-left text-xs leading-relaxed text-[#6e6e73]">
                         <li>• 左屏划选句子点「摘录成卡」，生成干净的独立摘录卡片。</li>
-                        <li>• <strong>左键拖卡片圆点</strong>连线；<strong>双击卡片</strong>直接写批注。</li>
-                        <li>• <strong>右键按住拖动</strong>平移画布；<strong>鼠标滚轮</strong>无级缩放。</li>
+                        <li>• <strong>左键拖圆点</strong>连线；<strong>左键点线</strong>删除；<strong>右键按住连线</strong>自由拉伸凹凸。</li>
+                        <li>• <strong>左键拖空白网格</strong>平移画布；<strong>鼠标滚轮</strong>无级缩放。</li>
                       </ul>
                       <div className="flex justify-center gap-2">
                         <button
@@ -922,9 +990,11 @@ export const App: React.FC<AppProps> = ({ adapter }) => {
 
           {/* Clear Mouse Controls Legend & Storage Indicator */}
           <footer className="flex items-center justify-between border-t border-black/[0.06] bg-white/95 px-3.5 py-1.5 text-[11px] text-[#6e6e73]">
-            <span>左键拖圆点连线 · 右键拖动平移 · 滚轮缩放 · 点连线可删</span>
             <span>
-              {cards.length} 卡 / {links.length} 线 · 本地扩展独立保存 (v0.1.2)
+              左键拖圆点连线 · 左键点线可删 · <strong className="font-medium text-[#1d1d1f]">右键按住连线自由拉伸凹凸</strong> · 左键拖空白平移
+            </span>
+            <span>
+              {cards.length} 卡 / {links.length} 线 · 本地扩展独立保存 (v0.2.0)
             </span>
           </footer>
         </aside>

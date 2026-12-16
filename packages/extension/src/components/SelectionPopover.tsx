@@ -53,9 +53,14 @@ export const SelectionPopover: React.FC<SelectionPopoverProps> = ({
   const left = Math.min(Math.max(12, preferredLeft), viewportW - popWidth - 16);
 
   const nearBottom = draft.rect.bottom > viewportH - (expanded ? 210 : 70);
-  const top = nearBottom
-    ? Math.max(12, draft.rect.top - (expanded ? 175 : 46))
-    : draft.rect.bottom + 8;
+  const isGeminiHost =
+    typeof window !== 'undefined' && window.location.hostname === 'gemini.google.com';
+
+  // On Gemini, native "↳ 问问 Gemini" pill pops directly below selection, so place ours cleanly ABOVE selection!
+  const preferAbove = isGeminiHost ? draft.rect.top > (expanded ? 190 : 58) : nearBottom;
+  const top = preferAbove
+    ? Math.max(12, draft.rect.top - (expanded ? 176 : 46))
+    : draft.rect.bottom + (isGeminiHost ? 46 : 8);
 
   const handleSubmit = (qText?: string) => {
     const finalQ = (qText ?? question).trim();

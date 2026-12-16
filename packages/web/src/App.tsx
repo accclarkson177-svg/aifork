@@ -17,13 +17,13 @@ import {
 import { LiveDemo } from './components/LiveDemo';
 
 const REPO_URL = 'https://github.com/accclarkson177-svg/aifork';
-const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.1.2.zip`;
+const DIRECT_ZIP_URL = `${import.meta.env.BASE_URL}downloads/aifork-chrome-v0.2.0.zip`;
 
 export const App: React.FC = () => {
   const triggerDownload = () => {
     const a = document.createElement('a');
     a.href = DIRECT_ZIP_URL;
-    a.download = 'aifork-v0.1.2-chrome.zip';
+    a.download = 'aifork-v0.2.0-chrome.zip';
     a.click();
   };
 
@@ -86,7 +86,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
             onClick={triggerDownload}
           >
-            下载 v0.1.2
+            下载 v0.2.0
           </Button>
         </Glass>
       </header>
@@ -120,7 +120,7 @@ export const App: React.FC = () => {
             icon={<ArrowDownToLine className="h-4 w-4" />}
             onClick={triggerDownload}
           >
-            下载浏览器扩展 v0.1.2 (.zip)
+            下载浏览器扩展 v0.2.0 (.zip)
           </Button>
 
           <Button
@@ -156,7 +156,7 @@ export const App: React.FC = () => {
               四种卡片，装下思考的每个切面。
             </h2>
             <p className="mt-3 text-[15.5px] leading-relaxed text-[#424245]">
-              每张卡片均支持四色视觉标签切换（墨黑 / 晴空蓝 / 琥珀黄 / 靛青紫）、小标题归纳、多行批注编辑、全文展开与一键删除。
+              全面支持 Markdown 富文本（标题、加粗、列表、代码块）与长链接自动换行点击跳转；点击旋转小三角（▶ → ▼）展开全文时下方卡片自动顺滑避让、零重叠不打架，并支持四色标签切换、多行批注与一键删除。
             </p>
           </div>
 
@@ -257,35 +257,31 @@ export const App: React.FC = () => {
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
                     <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      左键拖卡片四周圆点 → 磁吸连线
+                      鼠标左键：锁定圆点连线 · 删线 · 拖卡与平移
                     </div>
                     <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      每张卡片上下左右均设连接圆点，按住左键拉出贝塞尔箭头，靠近目标卡片自动磁吸连接；单击任意连线即浮现红色{' '}
+                      按住左键拖卡片上下左右圆点，<strong className="font-semibold text-[#1d1d1f]">100% 锁定你选中的圆点方向</strong>拉出自定义虚线（绝不自动改点）；左键单击任意连线浮现红色{' '}
                       <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
                         ×
                       </code>{' '}
-                      按钮（或按{' '}
-                      <code className="rounded bg-white px-1 py-0.5 font-medium text-[#1d1d1f]">
-                        Delete
-                      </code>
-                      ）秒删重连。
+                      删除与{' '}
+                      <code className="rounded bg-white px-1 py-0.5 font-semibold text-[#1d1d1f]">
+                        ↺
+                      </code>{' '}
+                      重置形状；左键拖卡片自动防重叠避让，左键拖空白网格丝滑平移画布（配合滚轮无级缩放）。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4">
                     <div className="mb-1.5 text-[13px] font-semibold text-[#1d1d1f]">
-                      右键按住拖拽 + 滚轮 → 视野导航
+                      鼠标右键：按住连线自由拉伸多处平滑凹凸
                     </div>
                     <p className="text-[12.5px] leading-[1.65] text-[#424245]">
-                      在画布任意位置按住
-                      <strong className="font-semibold text-[#1d1d1f]">鼠标右键拖动</strong>
-                      （或左键拖空白网格）丝滑平移视角；滚动
-                      <strong className="font-semibold text-[#1d1d1f]">鼠标滚轮</strong>
-                      以光标为中心无级缩放，亦可拖动分屏中线自由调节左右屏宽比。
+                      在算法默认算出最优避障路径的基础上，对准任意实线或虚线<strong className="font-semibold text-[#1d1d1f]">按住鼠标右键拖动</strong>，连线即跟随光标实时凹凸塑形，一条线支持捏出多个平滑波峰波谷；拉伸定型后<strong className="font-semibold text-[#1d1d1f]">依然保持对所有卡片与其他连线的动态避障</strong>。
                     </p>
                   </div>
                   <div className="rounded-2xl border border-black/[0.05] bg-[#f5f5f7] p-4 sm:col-span-2">
                     <div className="mb-2 text-[13px] font-semibold text-[#1d1d1f]">
-                      实线箭头 vs 虚线箭头：一眼区分「逻辑重构」与「对话时序」
+                      实线箭头 vs 虚线箭头：一眼区分「原对话脉络」与「自定义连线」
                     </div>
                     <div className="grid gap-2.5 text-[12.5px] leading-[1.6] text-[#424245] sm:grid-cols-2">
                       <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
@@ -295,7 +291,7 @@ export const App: React.FC = () => {
                         </svg>
                         <span>
                           <strong className="font-semibold text-[#1d1d1f]">实线箭头</strong>
-                          ：手动拖圆点建立的知识关联，以及「划线追问 / 卡片追问」生成的父子推导分支。
+                          ：「导入对话」自动串联的原生问答先后脉络，以及「划线追问 / 卡片追问」生成的父子推导分支。
                         </span>
                       </div>
                       <div className="flex items-start gap-2 rounded-xl bg-white/85 px-3 py-2">
@@ -305,15 +301,15 @@ export const App: React.FC = () => {
                             y1="6"
                             x2="21"
                             y2="6"
-                            stroke="#86868b"
+                            stroke="#515154"
                             strokeWidth="2"
                             strokeDasharray="4 3"
                           />
-                          <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#86868b" />
+                          <path d="M 19 2.2 L 26.5 6 L 19 9.8 z" fill="#515154" />
                         </svg>
                         <span>
                           <strong className="font-semibold text-[#1d1d1f]">虚线箭头</strong>
-                          ：点击「导入对话」时在相邻问答轮次间自动串联的原生对话先后时间脉络。
+                          ：你按自己的思考逻辑，用鼠标左键拖动卡片四周圆点手动建立的跨卡片自定义关联。
                         </span>
                       </div>
                     </div>
@@ -333,16 +329,29 @@ export const App: React.FC = () => {
                   <PencilLine className="h-5 w-5 text-[#1d1d1f]" />
                 </Glass>
                 <h3 className="mb-3.5 text-2xl font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                  双击批注、定位与增删
+                  富文本超链接、零重叠与批注
                 </h3>
                 <ul className="space-y-3 text-[13.5px] leading-[1.68] text-[#424245]">
                   <li className="flex items-start gap-2.5">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
                     <span>
                       <strong className="font-semibold text-[#1d1d1f]">
-                        双击卡片或点铅笔图标
+                        旋转小三角展开 & 卡片零重叠
                       </strong>
-                      ：原地编辑小标题、摘录文字与个人批注（支持{' '}
+                      ：支持富文本与长网址自动换行点击打开；点小三角{' '}
+                      <code className="rounded bg-[#f5f5f7] px-1 py-0.5 text-xs font-medium text-[#1d1d1f]">
+                        ▶
+                      </code>{' '}
+                      展开全文时自动瀑布式推开下方卡片，绝不重叠打架。
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
+                    <span>
+                      <strong className="font-semibold text-[#1d1d1f]">
+                        双击卡片或点铅笔写批注
+                      </strong>
+                      ：原地编辑小标题、富文本与链接（{' '}
                       <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-xs font-medium text-[#1d1d1f]">
                         Ctrl+Enter
                       </code>{' '}
@@ -352,17 +361,10 @@ export const App: React.FC = () => {
                   <li className="flex items-start gap-2.5">
                     <LocateFixed className="mt-0.5 h-4 w-4 shrink-0 text-[#0071e3]" />
                     <span>
-                      <strong className="font-semibold text-[#1d1d1f]">句子级原文回跳</strong>
-                      ：点击准星按钮，左屏精准滚回原句正中央并闪烁提示。
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1d1d1f]" />
-                    <span>
                       <strong className="font-semibold text-[#1d1d1f]">
-                        一键删卡与自动排版
+                        句子级原文回跳 & 二维智能排版
                       </strong>
-                      ：删除卡片自动清理关联连线；卡片摆乱时点「自动排版」瞬间对齐成树。
+                      ：点准星精准滚回左屏原句闪烁；点「自动排版」按所选上下左右圆点方向二维对齐。
                     </span>
                   </li>
                 </ul>
@@ -451,7 +453,7 @@ export const App: React.FC = () => {
               {
                 num: '1',
                 title: '下载并解压 .zip',
-                body: '点击本页按钮下载 aifork-v0.1.2-chrome.zip，将其解压到电脑任意固定目录。'
+                body: '点击本页按钮下载 aifork-v0.2.0-chrome.zip，将其解压到电脑任意固定目录。'
               },
               {
                 num: '2',
@@ -495,14 +497,19 @@ export const App: React.FC = () => {
 
           <div className="divide-y divide-black/[0.06] rounded-[28px] border border-black/[0.06] bg-white/90 px-6 shadow-[0_12px_34px_rgba(15,23,42,0.04)] backdrop-blur-xl">
             {[
-              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.1.2 已支持', active: true },
+              { name: 'ChatGPT', domain: 'chatgpt.com', state: 'v0.2.0 已验证支持', active: true },
               {
                 name: 'Google Gemini',
                 domain: 'gemini.google.com',
-                state: 'v0.1.2 已支持',
+                state: 'v0.2.0 已验证支持',
                 active: true
               },
-              { name: 'DeepSeek', domain: 'chat.deepseek.com', state: 'v0.1.2 已支持', active: true },
+              {
+                name: 'DeepSeek',
+                domain: 'chat.deepseek.com',
+                state: 'v0.2.0 已验证支持',
+                active: true
+              },
               { name: 'Claude', domain: 'claude.ai', state: '即将推出', active: false }
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between py-4 text-sm">
@@ -529,7 +536,7 @@ export const App: React.FC = () => {
           <span className="font-medium">AIFork · Margin for AI Chat · MIT License</span>
           <div className="flex items-center gap-5 font-medium">
             <button type="button" onClick={triggerDownload} className="hover:text-[#1d1d1f]">
-              下载 v0.1.2 (.zip)
+              下载 v0.2.0 (.zip)
             </button>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-[#1d1d1f]">
               GitHub 仓库

@@ -1,6 +1,21 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize, Minus, Plus } from 'lucide-react';
-import type { AnchorSide, CanvasCard, CanvasLink } from '../core/canvas-store';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Maximize, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import {
+  CARD_DEFAULT_W,
+  estimateCardDimensions,
+  type AnchorSide,
+  type CanvasCard,
+  type CanvasLink,
+  type CardBoxDim
+} from '../core/canvas-store';
+import {
+  clampBendOutsideCards,
+  getControlVector,
+  hitTestRoutedWires,
+  prepareWireSculptSession,
+  routeAllWires,
+  type RoutedWire
+} from '../core/wire-router';
 import { WhiteboardCard } from './CanvasCardNode';
 
 interface WhiteboardStageProps {
@@ -15,15 +30,13 @@ interface WhiteboardStageProps {
   onMoveCard: (id: string, pos: { x: number; y: number }) => void;
   onDeleteCard: (id: string) => void;
   onAddLink: (source: string, sourceSide: AnchorSide, target: string, targetSide: AnchorSide) => void;
+  onUpdateLink: (linkId: string, patch: Partial<CanvasLink>) => void;
   onDeleteLink: (linkId: string) => void;
   onJumpToSource: (card: CanvasCard) => void;
   onForkAskCard: (card: CanvasCard, question: string) => void;
+  onDimsChange?: (dims: Record<string, CardBoxDim>) => void;
+  onResolveCollisions?: (anchorId: string | null, mode: 'expand' | 'general') => void;
   emptyOverlay?: React.ReactNode;
-}
-
-interface CardDimensions {
-  w: number;
-  h: number;
 }
 
 interface WireDraft {
@@ -35,11 +48,11 @@ interface WireDraft {
   snapSide: AnchorSide | null;
 }
 
-const DEFAULT_DIM: CardDimensions = { w: 284, h: 148 };
+const DEFAULT_DIM: CardBoxDim = { w: CARD_DEFAULT_W, h: 156 };
 
-function getAnchorPoint(
+function getRawSidePoint(
   card: CanvasCard,
-  dim: CardDimensions,
+  dim: CardBoxDim,
   side: AnchorSide
 ): { x: number; y: number } {
   const { x, y } = card.position;
@@ -56,44 +69,16 @@ function getAnchorPoint(
   }
 }
 
-function getControlOffset(side: AnchorSide, dist: number): { dx: number; dy: number } {
-  const offset = Math.min(140, Math.max(48, dist * 0.42));
-  switch (side) {
-    case 'top':
-      return { dx: 0, dy: -offset };
-    case 'right':
-      return { dx: offset, dy: 0 };
-    case 'bottom':
-      return { dx: 0, dy: offset };
-    case 'left':
-      return { dx: -offset, dy: 0 };
-  }
-}
-
-function buildBezierPath(
+function buildPreviewBezier(
   p1: { x: number; y: number },
   side1: AnchorSide,
   p2: { x: number; y: number },
   side2: AnchorSide
-): { d: string; midX: number; midY: number } {
+): string {
   const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-  const c1 = getControlOffset(side1, dist);
-  const c2 = getControlOffset(side2, dist);
-
-  const cp1x = p1.x + c1.dx;
-  const cp1y = p1.y + c1.dy;
-  const cp2x = p2.x + c2.dx;
-  const cp2y = p2.y + c2.dy;
-
-  // Cubic Bezier midpoint at t = 0.5
-  const midX = 0.125 * p1.x + 0.375 * cp1x + 0.375 * cp2x + 0.125 * p2.x;
-  const midY = 0.125 * p1.y + 0.375 * cp1y + 0.375 * cp2y + 0.125 * p2.y;
-
-  return {
-    d: `M ${p1.x} ${p1.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`,
-    midX,
-    midY
-  };
+  const c1 = getControlVector(side1, dist);
+  const c2 = getControlVector(side2, dist);
+  return `M ${p1.x} ${p1.y} C ${p1.x + c1.dx} ${p1.y + c1.dy}, ${p2.x + c2.dx} ${p2.y + c2.dy}, ${p2.x} ${p2.y}`;
 }
 
 function inferOppositeSide(dx: number, dy: number): AnchorSide {
@@ -115,14 +100,26 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
   onMoveCard,
   onDeleteCard,
   onAddLink,
+  onUpdateLink,
   onDeleteLink,
   onJumpToSource,
   onForkAskCard,
+  onDimsChange,
+  onResolveCollisions,
   emptyOverlay
 }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const [dims, setDims] = useState<Record<string, CardDimensions>>({});
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+
+  const [dims, setDims] = useState<Record<string, CardBoxDim>>({});
+  const dimsRef = useRef<Record<string, CardBoxDim>>({});
+
+  const onDimsChangeRef = useRef(onDimsChange);
+  onDimsChangeRef.current = onDimsChange;
+
+  const onResolveCollisionsRef = useRef(onResolveCollisions);
+  onResolveCollisionsRef.current = onResolveCollisions;
 
   const [viewport, setViewport] = useState<{ x: number; y: number; zoom: number }>({
     x: 24,
@@ -133,28 +130,78 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
   viewportRef.current = viewport;
 
   const [panning, setPanning] = useState(false);
+  const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
   const [wireDraft, setWireDraft] = useState<WireDraft | null>(null);
+  const [sculptState, setSculptState] = useState<{
+    linkId: string;
+    activeIndex: number;
+  } | null>(null);
 
-  // Measure actual card heights cleanly
+  const syncAllCardDims = useCallback((checkGrowthCollision: boolean) => {
+    const prev = dimsRef.current;
+    const next: Record<string, CardBoxDim> = {};
+    let changed = false;
+    let grownAnchorId: string | null = null;
+
+    cardElsRef.current.forEach((el, id) => {
+      const w = el.offsetWidth || CARD_DEFAULT_W;
+      const h = el.offsetHeight || 156;
+      next[id] = { w, h };
+
+      const old = prev[id];
+      if (!old || Math.abs(old.w - w) >= 2 || Math.abs(old.h - h) >= 2) {
+        changed = true;
+        if (old && h > old.h + 6 && !grownAnchorId) {
+          grownAnchorId = id;
+        }
+      }
+    });
+
+    if (Object.keys(prev).length !== Object.keys(next).length) {
+      changed = true;
+    }
+
+    if (changed) {
+      dimsRef.current = next;
+      setDims(next);
+      onDimsChangeRef.current?.(next);
+
+      if (checkGrowthCollision) {
+        onResolveCollisionsRef.current?.(grownAnchorId, grownAnchorId ? 'expand' : 'general');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      syncAllCardDims(true);
+    });
+    resizeObserverRef.current = ro;
+    cardElsRef.current.forEach((el) => ro.observe(el));
+    return () => {
+      ro.disconnect();
+      resizeObserverRef.current = null;
+    };
+  }, [syncAllCardDims]);
+
   const registerCardEl = useCallback((id: string, el: HTMLDivElement | null) => {
+    const prevEl = cardElsRef.current.get(id);
+    if (prevEl && prevEl !== el) {
+      resizeObserverRef.current?.unobserve(prevEl);
+    }
     if (el) {
       cardElsRef.current.set(id, el);
+      resizeObserverRef.current?.observe(el);
     } else {
       cardElsRef.current.delete(id);
     }
   }, []);
 
   useEffect(() => {
-    const nextDims: Record<string, CardDimensions> = {};
-    cards.forEach((c) => {
-      const el = cardElsRef.current.get(c.id);
-      if (el) {
-        nextDims[c.id] = { w: el.offsetWidth || 284, h: el.offsetHeight || 148 };
-      }
-    });
-    setDims(nextDims);
-  }, [cards, editingCardId]);
+    syncAllCardDims(true);
+  }, [cards.length, editingCardId, syncAllCardDims]);
 
   // Delete selected link with Backspace / Delete key
   useEffect(() => {
@@ -181,16 +228,12 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     };
   }, []);
 
-  // Hard-wired Wheel -> Cursor-centered Zoom (registered natively with { passive: false } to avoid Chrome passive listener errors!)
+  // Hard-wired Wheel -> Cursor-centered Zoom
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
 
     const onNativeWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-scrollable-card-text="true"]')) {
-        return;
-      }
       e.preventDefault();
       const rect = stage.getBoundingClientRect();
       const mx = e.clientX - rect.left;
@@ -212,7 +255,17 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     return () => stage.removeEventListener('wheel', onNativeWheel);
   }, []);
 
-  // Start camera pan (triggered by Right-click drag ANYWHERE, Middle-click drag, or Left-click drag on empty background)
+  // Compute obstacle-avoiding & user-sculpted wire routes
+  const routedWires = useMemo(() => routeAllWires(cards, links, dims), [cards, links, dims]);
+  const routedWiresRef = useRef(routedWires);
+  routedWiresRef.current = routedWires;
+
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+
+  const cardMap = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+
+  // Left-click empty background -> Camera Pan (Right-click pan removed completely so Right-click is 100% dedicated to wire stretching!)
   const beginCameraPan = (e: React.PointerEvent<HTMLDivElement>) => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -250,19 +303,128 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     stage.addEventListener('pointercancel', onUp);
   };
 
-  // Hard-wired Right-click / Middle-click anywhere -> Camera Pan!
+  // Right-click & drag on any solid or dashed wire -> smooth multi-bump stretching following mouse!
+  const beginWireSculpt = useCallback(
+    (
+      routed: RoutedWire,
+      pointerId: number,
+      clientX: number,
+      clientY: number,
+      forcedBendIndex?: number
+    ) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const startWorld = screenToWorld(clientX, clientY);
+      const grabRadius = 24 / Math.max(0.35, viewportRef.current.zoom);
+
+      let workingBends: Array<{ x: number; y: number }>;
+      let activeIndex: number;
+
+      if (
+        typeof forcedBendIndex === 'number' &&
+        routed.link.bends &&
+        forcedBendIndex >= 0 &&
+        forcedBendIndex < routed.link.bends.length
+      ) {
+        workingBends = routed.link.bends.map((b) => ({ ...b }));
+        activeIndex = forcedBendIndex;
+      } else {
+        const session = prepareWireSculptSession(routed, startWorld, grabRadius);
+        workingBends = session.initialBends;
+        activeIndex = session.activeIndex;
+      }
+
+      let hasDragged = false;
+      try {
+        stage.setPointerCapture(pointerId);
+      } catch {
+        // ignore
+      }
+      setSelectedLinkId(routed.link.id);
+      setSculptState({ linkId: routed.link.id, activeIndex });
+
+      const onMove = (moveEvt: PointerEvent) => {
+        if (
+          !hasDragged &&
+          Math.hypot(moveEvt.clientX - clientX, moveEvt.clientY - clientY) < 1
+        ) {
+          return;
+        }
+        hasDragged = true;
+        const worldPt = screenToWorld(moveEvt.clientX, moveEvt.clientY);
+        workingBends = workingBends.map((b, idx) =>
+          idx === activeIndex ? { x: Math.round(worldPt.x), y: Math.round(worldPt.y) } : b
+        );
+        onUpdateLink(routed.link.id, { bends: workingBends });
+      };
+
+      const cleanup = (upEvt?: PointerEvent) => {
+        if (upEvt) {
+          try {
+            stage.releasePointerCapture(upEvt.pointerId);
+          } catch {
+            // ignore
+          }
+        }
+        if (hasDragged) {
+          // Ensure released bend handle snaps cleanly outside any card border so it is never hidden under a card
+          const safeReleasedBends = workingBends.map((b) =>
+            clampBendOutsideCards(b, cardsRef.current, dimsRef.current, 20)
+          );
+          onUpdateLink(routed.link.id, { bends: safeReleasedBends });
+        }
+        setSculptState(null);
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', cleanup, true);
+        window.removeEventListener('pointercancel', cleanup, true);
+      };
+
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', cleanup, true);
+      window.addEventListener('pointercancel', cleanup, true);
+    },
+    [screenToWorld, onUpdateLink]
+  );
+
+  // Capture right-clicks ANYWHERE on the stage and mathematically hit-test all wires directly!
+  // Zero layer conflicts, zero Chromium 1x1 SVG hit-test culling bugs, zero right-click panning conflict!
   const handleStagePointerDownCapture = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button === 2 || e.button === 1) {
-      e.preventDefault();
+    if (e.button !== 2) return;
+
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea')) {
+      return;
+    }
+
+    const worldPt = screenToWorld(e.clientX, e.clientY);
+    const tolerance = 24 / Math.max(0.35, viewportRef.current.zoom);
+    const hitWire = hitTestRoutedWires(routedWiresRef.current, worldPt, tolerance);
+
+    e.preventDefault();
+    if (hitWire) {
       e.stopPropagation();
-      beginCameraPan(e);
+      beginWireSculpt(hitWire, e.pointerId, e.clientX, e.clientY);
     }
   };
 
-  // Left-click ONLY on empty background -> clear selection & pan
+  // Left-click on stage: first mathematically hit-test wires (to select & show red × delete button),
+  // otherwise clear selection and pan canvas with left-drag!
   const handleStageBackgroundPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     if (e.target !== e.currentTarget) return;
+
+    const worldPt = screenToWorld(e.clientX, e.clientY);
+    const tolerance = 16 / Math.max(0.35, viewportRef.current.zoom);
+    const hitWire = hitTestRoutedWires(routedWiresRef.current, worldPt, tolerance);
+
+    if (hitWire) {
+      e.stopPropagation();
+      setSelectedLinkId(hitWire.link.id);
+      onSelectCard(null);
+      return;
+    }
+
     setSelectedLinkId(null);
     onSelectCard(null);
     if (editingCardId) {
@@ -271,7 +433,21 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     beginCameraPan(e);
   };
 
-  // Hard-wired Left-click on ANY 4-side card dot -> Wire Drag & Magnetic Snap!
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (panning || sculptState || wireDraft) return;
+    if (e.target !== e.currentTarget) {
+      if (hoveredLinkId) setHoveredLinkId(null);
+      return;
+    }
+    const worldPt = screenToWorld(e.clientX, e.clientY);
+    const tolerance = 18 / Math.max(0.35, viewportRef.current.zoom);
+    const hit = hitTestRoutedWires(routedWiresRef.current, worldPt, tolerance);
+    const nextHover = hit ? hit.link.id : null;
+    if (nextHover !== hoveredLinkId) {
+      setHoveredLinkId(nextHover);
+    }
+  };
+
   const handleStartWireDrag = useCallback(
     (fromCardId: string, fromSide: AnchorSide, e: React.PointerEvent) => {
       const stage = stageRef.current;
@@ -297,12 +473,11 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         let bestSide: AnchorSide | null = null;
         let bestDist = Infinity;
 
-        // Magnetic snap check against all other cards (with 28px halo padding)
         for (const c of cards) {
           if (c.id === fromCardId) continue;
           const el = cardElsRef.current.get(c.id);
-          const d: CardDimensions = el
-            ? { w: el.offsetWidth || 284, h: el.offsetHeight || 148 }
+          const d: CardBoxDim = el
+            ? { w: el.offsetWidth || CARD_DEFAULT_W, h: el.offsetHeight || 156 }
             : DEFAULT_DIM;
 
           const halo = 28;
@@ -315,7 +490,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
           if (!insideHalo) continue;
 
           (['left', 'right', 'top', 'bottom'] as AnchorSide[]).forEach((candidateSide) => {
-            const anchor = getAnchorPoint(c, d, candidateSide);
+            const anchor = getRawSidePoint(c, d, candidateSide);
             const dist = Math.hypot(pt.x - anchor.x, pt.y - anchor.y);
             if (dist < bestDist) {
               bestDist = dist;
@@ -328,10 +503,10 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         if (bestCardId && bestSide) {
           const snapCard = cards.find((c) => c.id === bestCardId)!;
           const el = cardElsRef.current.get(bestCardId);
-          const d: CardDimensions = el
-            ? { w: el.offsetWidth || 284, h: el.offsetHeight || 148 }
+          const d: CardBoxDim = el
+            ? { w: el.offsetWidth || CARD_DEFAULT_W, h: el.offsetHeight || 156 }
             : DEFAULT_DIM;
-          const snappedPt = getAnchorPoint(snapCard, d, bestSide);
+          const snappedPt = getRawSidePoint(snapCard, d, bestSide);
           latestDraft = {
             fromCardId,
             fromSide,
@@ -395,16 +570,28 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     let maxY = -Infinity;
 
     cards.forEach((c) => {
-      const d = dims[c.id] || DEFAULT_DIM;
+      const d = dims[c.id] || estimateCardDimensions(c);
       minX = Math.min(minX, c.position.x);
       minY = Math.min(minY, c.position.y);
       maxX = Math.max(maxX, c.position.x + d.w);
       maxY = Math.max(maxY, c.position.y + d.h);
     });
 
+    links.forEach((l) => {
+      l.bends?.forEach((b) => {
+        minX = Math.min(minX, b.x - 24);
+        minY = Math.min(minY, b.y - 24);
+        maxX = Math.max(maxX, b.x + 24);
+        maxY = Math.max(maxY, b.y + 24);
+      });
+    });
+
     const contentW = Math.max(320, maxX - minX + 120);
     const contentH = Math.max(240, maxY - minY + 120);
-    const nextZoom = Math.min(1.15, Math.max(0.3, Math.min(rect.width / contentW, rect.height / contentH)));
+    const nextZoom = Math.min(
+      1.15,
+      Math.max(0.28, Math.min(rect.width / contentW, rect.height / contentH))
+    );
 
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
@@ -416,7 +603,20 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
     });
   };
 
-  const cardMap = new Map(cards.map((c) => [c.id, c]));
+  const selectedRoutedWire = useMemo(
+    () => routedWires.find((rw) => rw.link.id === selectedLinkId) || null,
+    [routedWires, selectedLinkId]
+  );
+
+  const activeSculptRoutedWire = useMemo(
+    () =>
+      sculptState
+        ? routedWires.find((rw) => rw.link.id === sculptState.linkId) || null
+        : null,
+    [routedWires, sculptState]
+  );
+
+  const handleControlsWire = activeSculptRoutedWire || selectedRoutedWire;
 
   return (
     <div
@@ -424,6 +624,20 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
       onContextMenu={(e) => e.preventDefault()}
       onPointerDownCapture={handleStagePointerDownCapture}
       onPointerDown={handleStageBackgroundPointerDown}
+      onPointerMove={handleStagePointerMove}
+      onDoubleClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const worldPt = screenToWorld(e.clientX, e.clientY);
+        const hit = hitTestRoutedWires(
+          routedWiresRef.current,
+          worldPt,
+          16 / Math.max(0.35, viewportRef.current.zoom)
+        );
+        if (hit) {
+          onDeleteLink(hit.link.id);
+          setSelectedLinkId(null);
+        }
+      }}
       style={{
         backgroundImage: 'radial-gradient(#c7c7cc 1.25px, transparent 1.25px)',
         backgroundSize: `${20 * viewport.zoom}px ${20 * viewport.zoom}px`,
@@ -431,7 +645,11 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         touchAction: 'none'
       }}
       className={`relative h-full w-full overflow-hidden bg-[#f5f5f7] ${
-        panning ? 'cursor-grabbing' : 'cursor-default'
+        sculptState || panning
+          ? 'cursor-grabbing'
+          : hoveredLinkId
+            ? 'cursor-pointer'
+            : 'cursor-default'
       }`}
     >
       {emptyOverlay}
@@ -448,7 +666,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
           transformOrigin: '0 0'
         }}
       >
-        {/* SVG Edges Layer */}
+        {/* Pure Visual SVG Edges Layer (Hit-testing is handled mathematically in world space!) */}
         <svg
           style={{
             position: 'absolute',
@@ -482,7 +700,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
               markerHeight="6.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#86868b" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#515154" />
             </marker>
             <marker
               id="aifork-arrow-selected"
@@ -497,93 +715,42 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
             </marker>
           </defs>
 
-          {links.map((link) => {
-            const src = cardMap.get(link.source);
-            const tgt = cardMap.get(link.target);
-            if (!src || !tgt) return null;
-
-            const srcDim = dims[src.id] || DEFAULT_DIM;
-            const tgtDim = dims[tgt.id] || DEFAULT_DIM;
-            const p1 = getAnchorPoint(src, srcDim, link.sourceSide || 'right');
-            const p2 = getAnchorPoint(tgt, tgtDim, link.targetSide || 'left');
-            const { d, midX, midY } = buildBezierPath(
-              p1,
-              link.sourceSide || 'right',
-              p2,
-              link.targetSide || 'left'
-            );
+          {routedWires.map(({ link, d }) => {
             const isSelected = selectedLinkId === link.id;
+            const isSculpting = sculptState?.linkId === link.id;
+            const isHovered = hoveredLinkId === link.id;
+            const highlightBlue = isSelected || isSculpting || isHovered;
 
             return (
-              <g key={link.id}>
-                {/* Wide transparent hit area for effortless clicking */}
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="transparent"
-                  strokeWidth={18}
-                  style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-                  onPointerDown={(e) => {
-                    if (e.button !== 0) return;
-                    e.stopPropagation();
-                    setSelectedLinkId(link.id);
-                  }}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteLink(link.id);
-                  }}
-                />
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={isSelected ? '#0071e3' : link.dashed ? '#86868b' : '#1d1d1f'}
-                  strokeWidth={isSelected ? 2.6 : 1.8}
-                  strokeDasharray={link.dashed ? '5 4' : undefined}
-                  markerEnd={
-                    isSelected
-                      ? 'url(#aifork-arrow-selected)'
-                      : link.dashed
-                        ? 'url(#aifork-arrow-dashed)'
-                        : 'url(#aifork-arrow)'
-                  }
-                  style={{ pointerEvents: 'none' }}
-                />
-
-                {/* One-click Delete Pill right on the selected arrow */}
-                {isSelected && (
-                  <g
-                    transform={`translate(${midX}, ${midY})`}
-                    style={{ pointerEvents: 'all', cursor: 'pointer' }}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      onDeleteLink(link.id);
-                      setSelectedLinkId(null);
-                    }}
-                  >
-                    <circle r={11} fill="#ef4444" stroke="#ffffff" strokeWidth={2} />
-                    <path
-                      d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5"
-                      stroke="#ffffff"
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                    />
-                  </g>
-                )}
-              </g>
+              <path
+                key={link.id}
+                d={d}
+                fill="none"
+                stroke={highlightBlue ? '#0071e3' : link.dashed ? '#515154' : '#1d1d1f'}
+                strokeWidth={isSelected || isSculpting ? 2.7 : isHovered ? 2.3 : 1.85}
+                strokeDasharray={link.dashed ? '6 4' : undefined}
+                markerEnd={
+                  highlightBlue
+                    ? 'url(#aifork-arrow-selected)'
+                    : link.dashed
+                      ? 'url(#aifork-arrow-dashed)'
+                      : 'url(#aifork-arrow)'
+                }
+              />
             );
           })}
 
-          {/* Live Wire Drag Preview */}
+          {/* Live Manual Wire Creation Drag Preview (Dashed, since manual custom connections are dashed!) */}
           {wireDraft &&
             (() => {
               const src = cardMap.get(wireDraft.fromCardId);
               if (!src) return null;
               const srcDim = dims[src.id] || DEFAULT_DIM;
-              const p1 = getAnchorPoint(src, srcDim, wireDraft.fromSide);
+              const p1 = getRawSidePoint(src, srcDim, wireDraft.fromSide);
               const p2 = { x: wireDraft.toWorldX, y: wireDraft.toWorldY };
               const endSide =
                 wireDraft.snapSide || inferOppositeSide(p2.x - p1.x, p2.y - p1.y);
-              const { d } = buildBezierPath(p1, wireDraft.fromSide, p2, endSide);
+              const d = buildPreviewBezier(p1, wireDraft.fromSide, p2, endSide);
 
               return (
                 <path
@@ -591,7 +758,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
                   fill="none"
                   stroke="#0071e3"
                   strokeWidth={2.3}
-                  strokeDasharray={wireDraft.snapCardId ? undefined : '5 4'}
+                  strokeDasharray="6 4"
                   markerEnd="url(#aifork-arrow-selected)"
                 />
               );
@@ -620,9 +787,93 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
             onJumpToSource={onJumpToSource}
             onForkAsk={onForkAskCard}
             onMoveCard={onMoveCard}
+            onDragEndCard={(movedId) => onResolveCollisionsRef.current?.(movedId, 'general')}
             onStartWireDrag={handleStartWireDrag}
           />
         ))}
+
+        {/* Top-Layer HTML Wire Bend Handles & Delete/Reset Controls (zIndex 45 — NEVER blocked by SVG bounds or cards!) */}
+        {handleControlsWire && (
+          <>
+            {handleControlsWire.link.bends?.map((b, bIdx) => {
+              const isAct =
+                sculptState?.linkId === handleControlsWire.link.id &&
+                sculptState.activeIndex === bIdx;
+              return (
+                <div
+                  key={`bend_html_${handleControlsWire.link.id}_${bIdx}`}
+                  onPointerDown={(e) => {
+                    if (e.button === 0 || e.button === 2) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      beginWireSculpt(
+                        handleControlsWire,
+                        e.pointerId,
+                        e.clientX,
+                        e.clientY,
+                        bIdx
+                      );
+                    }
+                  }}
+                  style={{
+                    position: 'absolute',
+                    left: `${b.x}px`,
+                    top: `${b.y}px`,
+                    transform: 'translate(-50%, -50%)',
+                    zIndex: 44
+                  }}
+                  title="按住拖动可微调此处凹凸弧度"
+                  className={`flex h-4 w-4 cursor-grab items-center justify-center rounded-full border-2 border-[#0071e3] shadow-sm transition-transform active:cursor-grabbing ${
+                    isAct ? 'scale-125 bg-[#0071e3]' : 'bg-white hover:scale-125'
+                  }`}
+                />
+              );
+            })}
+
+            {selectedRoutedWire && !sculptState && (
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                style={{
+                  position: 'absolute',
+                  left: `${selectedRoutedWire.midX}px`,
+                  top: `${selectedRoutedWire.midY}px`,
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 46
+                }}
+                className="flex items-center gap-1"
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteLink(selectedRoutedWire.link.id);
+                    setSelectedLinkId(null);
+                  }}
+                  title="删除此连线（或按 Delete）"
+                  className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-red-500 text-white shadow-md transition hover:scale-110 hover:bg-red-600"
+                >
+                  <X className="h-3.5 w-3.5 stroke-[2.5]" />
+                </button>
+
+                {Boolean(
+                  selectedRoutedWire.link.bends && selectedRoutedWire.link.bends.length > 0
+                ) && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUpdateLink(selectedRoutedWire.link.id, { bends: undefined });
+                    }}
+                    title="重置回算法最优连线形状"
+                    className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#1d1d1f] text-white shadow-md transition hover:scale-110 hover:bg-[#333336]"
+                  >
+                    <RotateCcw className="h-3 w-3 stroke-[2.2]" />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Bottom-left Native Zoom Controls */}
@@ -633,7 +884,10 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         <button
           type="button"
           onClick={() =>
-            setViewport((v) => ({ ...v, zoom: Math.max(0.25, Number((v.zoom - 0.15).toFixed(2))) }))
+            setViewport((v) => ({
+              ...v,
+              zoom: Math.max(0.25, Number((v.zoom - 0.15).toFixed(2)))
+            }))
           }
           className="rounded-full p-1.5 text-[#1d1d1f] hover:bg-black/[0.06]"
           title="缩小"
@@ -651,7 +905,10 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         <button
           type="button"
           onClick={() =>
-            setViewport((v) => ({ ...v, zoom: Math.min(2.2, Number((v.zoom + 0.15).toFixed(2))) }))
+            setViewport((v) => ({
+              ...v,
+              zoom: Math.min(2.2, Number((v.zoom + 0.15).toFixed(2)))
+            }))
           }
           className="rounded-full p-1.5 text-[#1d1d1f] hover:bg-black/[0.06]"
           title="放大"
@@ -669,7 +926,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
         </button>
       </div>
 
-      {/* Bottom-right Visual Legend: Solid Arrow vs Dashed Arrow */}
+      {/* Bottom-right Visual Legend: Solid Arrow (Conversation) vs Dashed Arrow (Custom) */}
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex flex-wrap items-center gap-2.5 rounded-full border border-black/10 bg-white/95 px-3 py-1.5 text-[11px] text-[#424245] shadow-sm backdrop-blur">
         <span className="inline-flex items-center gap-1.5">
           <svg width="24" height="10" viewBox="0 0 24 10" className="shrink-0">
@@ -677,7 +934,7 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
             <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#1d1d1f" />
           </svg>
           <span>
-            <strong className="font-semibold text-[#1d1d1f]">实线</strong> 分叉追问 / 逻辑关联
+            <strong className="font-semibold text-[#1d1d1f]">实线</strong> 原对话脉络 / 分叉追问
           </span>
         </span>
         <span className="h-3 w-px bg-black/10" />
@@ -688,14 +945,14 @@ export const WhiteboardStage: React.FC<WhiteboardStageProps> = ({
               y1="5"
               x2="18"
               y2="5"
-              stroke="#86868b"
+              stroke="#515154"
               strokeWidth="1.8"
               strokeDasharray="3.5 2.5"
             />
-            <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#86868b" />
+            <path d="M 16 1.8 L 22.5 5 L 16 8.2 z" fill="#515154" />
           </svg>
           <span>
-            <strong className="font-semibold text-[#1d1d1f]">虚线</strong> 原对话先后脉络
+            <strong className="font-semibold text-[#1d1d1f]">虚线</strong> 手动自定义连线
           </span>
         </span>
       </div>

@@ -20,7 +20,7 @@ const PopupApp: React.FC = () => {
           </div>
         </div>
         <span className="rounded-full bg-black/[0.06] px-2.5 py-0.5 text-[10px] font-medium text-[#6e6e73]">
-          v0.1.2
+          v0.2.0
         </span>
       </div>
 
@@ -29,7 +29,7 @@ const PopupApp: React.FC = () => {
         <ol className="list-inside list-decimal space-y-1 text-[11px] text-[#6e6e73]">
           <li>在 ChatGPT / Gemini / DeepSeek 回答中划选任意词句</li>
           <li>选择「摘录成卡」或「划线追问」开启右屏白板</li>
-          <li>自由拖拽卡片、连线推导或导出 .canvas</li>
+          <li>左键拖圆点连虚线，右键拖线自由捏出凹凸，支持导出 PNG/PDF/.canvas</li>
         </ol>
       </div>
 

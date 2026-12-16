@@ -1,3 +1,4 @@
+import { htmlToRichMarkdown } from '../core/rich-text';
 import type { MessageTurn, SiteAdapter } from './types';
 
 function sleep(ms: number): Promise<void> {
@@ -60,7 +61,7 @@ function extractDeepSeekAssistantText(container: HTMLElement): {
 
   if (answerMarkdowns.length > 0) {
     const text = answerMarkdowns
-      .map((md) => (md.innerText || md.textContent || '').trim())
+      .map((md) => htmlToRichMarkdown(md))
       .filter(Boolean)
       .join('\n\n');
     const html = answerMarkdowns.map((md) => md.innerHTML).join('\n');
@@ -72,7 +73,7 @@ function extractDeepSeekAssistantText(container: HTMLElement): {
     '.ds-think-content, [class*="think-content"]'
   );
   if (thinkEl) {
-    const thinkText = (thinkEl.innerText || thinkEl.textContent || '').trim();
+    const thinkText = htmlToRichMarkdown(thinkEl);
     return {
       text: thinkText ? `【深度思考中…】\n${thinkText}` : '【深度思考中…】',
       html: thinkEl.innerHTML,
@@ -80,19 +81,15 @@ function extractDeepSeekAssistantText(container: HTMLElement): {
     };
   }
 
-  const clone = container.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('button, [role="button"], svg, script, style').forEach((n) => n.remove());
   return {
-    text: (clone.innerText || clone.textContent || '').trim(),
+    text: htmlToRichMarkdown(container),
     html: container.innerHTML,
     contentEl: container
   };
 }
 
 function extractDeepSeekUserText(container: HTMLElement): string {
-  const clone = container.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('button, [role="button"], svg, script, style').forEach((n) => n.remove());
-  return (clone.innerText || clone.textContent || '').trim();
+  return htmlToRichMarkdown(container);
 }
 
 function findDeepSeekComposerInput(): HTMLElement | null {

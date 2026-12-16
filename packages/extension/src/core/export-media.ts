@@ -1,4 +1,13 @@
-import type { AnchorSide, CanvasCard, CanvasLink, CardColor } from './canvas-store';
+import {
+  CARD_DEFAULT_W,
+  resolveCardCollisions,
+  type CanvasCard,
+  type CanvasLink,
+  type CardBoxDim,
+  type CardColor
+} from './canvas-store';
+import { stripLeadingPlatformPrefix } from './rich-text';
+import { routeAllWires } from './wire-router';
 
 interface MeasuredCardLayout {
   card: CanvasCard;
@@ -90,41 +99,20 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function getAnchorPoint(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  side: AnchorSide
-): { x: number; y: number } {
-  switch (side) {
-    case 'top':
-      return { x: x + w / 2, y };
-    case 'right':
-      return { x: x + w, y: y + h / 2 };
-    case 'bottom':
-      return { x: x + w / 2, y: y + h };
-    case 'left':
-      return { x, y: y + h / 2 };
-  }
-}
-
-function getControlOffset(side: AnchorSide, dist: number): { dx: number; dy: number } {
-  const offset = Math.min(140, Math.max(48, dist * 0.42));
-  switch (side) {
-    case 'top':
-      return { dx: 0, dy: -offset };
-    case 'right':
-      return { dx: offset, dy: 0 };
-    case 'bottom':
-      return { dx: 0, dy: offset };
-    case 'left':
-      return { dx: -offset, dy: 0 };
-  }
+function formatRichForCanvasExport(md?: string): string {
+  if (!md) return '';
+  return stripLeadingPlatformPrefix(md)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ↗ ($2)')
+    .replace(/```[a-zA-Z0-9_+-]*\n([\s\S]*?)```/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/^#{1,4}\s+/gm, '')
+    .replace(/^\s*[-*]\s+/gm, '• ');
 }
 
 function renderBoardToCanvas(
-  cards: CanvasCard[],
+  rawCards: CanvasCard[],
   links: CanvasLink[],
   boardName: string,
   scale = 2.5
@@ -132,43 +120,47 @@ function renderBoardToCanvas(
   const measureCanvas = document.createElement('canvas');
   const mCtx = measureCanvas.getContext('2d')!;
 
-  const CARD_W = 288;
+  const CARD_W = CARD_DEFAULT_W;
   const PAD_X = 16;
   const INNER_W = CARD_W - PAD_X * 2;
 
   // 1. Measure exact wrapped lines & dynamic height for each card
-  const layouts: Map<string, MeasuredCardLayout> = new Map();
+  const preDims: Record<string, CardBoxDim> = {};
+  const tempLayouts: Map<string, Omit<MeasuredCardLayout, 'card'>> = new Map();
 
-  for (const card of cards) {
+  for (const card of rawCards) {
     const isExpanded = Boolean(card.expanded);
+    const cleanTitle = formatRichForCanvasExport(card.title);
+    const cleanQuote = formatRichForCanvasExport(card.quote);
+    const cleanContent = formatRichForCanvasExport(card.content);
 
     mCtx.font = `600 12.5px ${FONT_STACK}`;
-    const titleLines = card.title ? wrapTextLines(mCtx, card.title, INNER_W, 4) : [];
+    const titleLines = cleanTitle ? wrapTextLines(mCtx, cleanTitle, INNER_W, 5) : [];
 
     let quoteLines: string[] = [];
     let contentLines: string[] = [];
 
     if (card.kind === 'excerpt') {
       mCtx.font = `400 12.5px ${FONT_STACK}`;
-      quoteLines = card.quote
-        ? wrapTextLines(mCtx, card.quote, INNER_W - 14, isExpanded ? 30 : 8)
+      quoteLines = cleanQuote
+        ? wrapTextLines(mCtx, cleanQuote, INNER_W - 14, isExpanded ? 160 : 7)
         : [];
 
       mCtx.font = `400 11.5px ${FONT_STACK}`;
-      contentLines = card.content
-        ? wrapTextLines(mCtx, card.content, INNER_W - 18, isExpanded ? 30 : 10)
+      contentLines = cleanContent
+        ? wrapTextLines(mCtx, cleanContent, INNER_W - 18, isExpanded ? 160 : 8)
         : [];
     } else {
       mCtx.font = `400 11px ${FONT_STACK}`;
-      quoteLines = card.quote ? wrapTextLines(mCtx, `“${card.quote}”`, INNER_W - 16, 3) : [];
+      quoteLines = cleanQuote ? wrapTextLines(mCtx, `“${cleanQuote}”`, INNER_W - 16, 3) : [];
 
       mCtx.font = `400 11.5px ${FONT_STACK}`;
-      contentLines = card.content
-        ? wrapTextLines(mCtx, card.content, INNER_W, isExpanded ? 36 : 8)
+      contentLines = cleanContent
+        ? wrapTextLines(mCtx, cleanContent, INNER_W, isExpanded ? 180 : 7)
         : [];
     }
 
-    let h = 14 + 22 + 10; // top pad + badge row + gap
+    let h = 14 + 22 + 10;
     if (card.kind === 'excerpt') {
       if (titleLines.length > 0) h += titleLines.length * 18 + 6;
       if (quoteLines.length > 0) h += quoteLines.length * 19 + 4;
@@ -178,16 +170,25 @@ function renderBoardToCanvas(
       if (titleLines.length > 0) h += titleLines.length * 18 + 6;
       if (contentLines.length > 0) h += contentLines.length * 17.5 + 4;
     }
-    h += 14; // bottom pad
+    h += 14;
 
-    layouts.set(card.id, {
-      card,
+    const finalH = Math.max(96, Math.ceil(h));
+    preDims[card.id] = { w: CARD_W, h: finalH };
+    tempLayouts.set(card.id, {
       w: CARD_W,
-      h: Math.max(96, Math.ceil(h)),
+      h: finalH,
       titleLines,
       quoteLines,
       contentLines
     });
+  }
+
+  // Guarantee zero card overlaps in exported PNG/PDF
+  const cards = resolveCardCollisions(rawCards, preDims, { mode: 'general' });
+  const layouts: Map<string, MeasuredCardLayout> = new Map();
+  for (const card of cards) {
+    const tl = tempLayouts.get(card.id)!;
+    layouts.set(card.id, { card, ...tl });
   }
 
   // 2. Compute world bounding box
@@ -201,6 +202,15 @@ function renderBoardToCanvas(
     minY = Math.min(minY, card.position.y);
     maxX = Math.max(maxX, card.position.x + w);
     maxY = Math.max(maxY, card.position.y + h);
+  });
+
+  links.forEach((l) => {
+    l.bends?.forEach((b) => {
+      minX = Math.min(minX, b.x - 24);
+      minY = Math.min(minY, b.y - 24);
+      maxX = Math.max(maxX, b.x + 24);
+      maxY = Math.max(maxY, b.y + 24);
+    });
   });
 
   if (!Number.isFinite(minX)) {
@@ -251,7 +261,7 @@ function renderBoardToCanvas(
   ctx.fillStyle = '#86868b';
   ctx.textAlign = 'right';
   ctx.fillText(
-    '实线 ──▶ 分叉追问 / 逻辑关联    ·    虚线 - - ▶ 原对话先后脉络',
+    '实线 ──▶ 原对话脉络 / 分叉追问    ·    虚线 - - ▶ 自定义逻辑连线',
     logicalW - MARGIN_X + 12,
     34
   );
@@ -260,71 +270,49 @@ function renderBoardToCanvas(
   const offsetX = MARGIN_X - minX;
   const offsetY = HEADER_H + 24 - minY;
 
-  // 4. Draw Bezier Arrow Links
-  for (const link of links) {
-    const srcLayout = layouts.get(link.source);
-    const tgtLayout = layouts.get(link.target);
-    if (!srcLayout || !tgtLayout) continue;
-
-    const p1 = getAnchorPoint(
-      srcLayout.card.position.x + offsetX,
-      srcLayout.card.position.y + offsetY,
-      srcLayout.w,
-      srcLayout.h,
-      link.sourceSide || 'right'
-    );
-    const p2 = getAnchorPoint(
-      tgtLayout.card.position.x + offsetX,
-      tgtLayout.card.position.y + offsetY,
-      tgtLayout.w,
-      tgtLayout.h,
-      link.targetSide || 'left'
-    );
-
-    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    const c1 = getControlOffset(link.sourceSide || 'right', dist);
-    const c2 = getControlOffset(link.targetSide || 'left', dist);
-
-    const cp1x = p1.x + c1.dx;
-    const cp1y = p1.y + c1.dy;
-    const cp2x = p2.x + c2.dx;
-    const cp2y = p2.y + c2.dy;
+  // 4. Draw Obstacle-Avoiding & Staggered Bezier Arrow Links
+  const routedWires = routeAllWires(cards, links, preDims, { x: offsetX, y: offsetY });
+  for (const wire of routedWires) {
+    const { link, start, end, segments } = wire;
+    if (segments.length === 0) continue;
 
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
-    ctx.strokeStyle = link.dashed ? '#86868b' : '#1d1d1f';
+    ctx.moveTo(start.x, start.y);
+    for (const seg of segments) {
+      ctx.bezierCurveTo(seg.cp1x, seg.cp1y, seg.cp2x, seg.cp2y, seg.x, seg.y);
+    }
+    ctx.strokeStyle = link.dashed ? '#515154' : '#1d1d1f';
     ctx.lineWidth = 1.85;
     if (link.dashed) {
-      ctx.setLineDash([5, 4]);
+      ctx.setLineDash([6, 4]);
     }
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Draw crisp arrowhead tangent at t -> 1
-    let tanX = p2.x - cp2x;
-    let tanY = p2.y - cp2y;
+    const lastSeg = segments[segments.length - 1];
+    let tanX = end.x - lastSeg.cp2x;
+    let tanY = end.y - lastSeg.cp2y;
     if (Math.hypot(tanX, tanY) < 0.01) {
-      tanX = p2.x - p1.x;
-      tanY = p2.y - p1.y;
+      tanX = end.x - start.x;
+      tanY = end.y - start.y;
     }
     const angle = Math.atan2(tanY, tanX);
     const arrowLen = 8.5;
     const arrowSpread = 0.44;
 
     ctx.beginPath();
-    ctx.moveTo(p2.x, p2.y);
+    ctx.moveTo(end.x, end.y);
     ctx.lineTo(
-      p2.x - arrowLen * Math.cos(angle - arrowSpread),
-      p2.y - arrowLen * Math.sin(angle - arrowSpread)
+      end.x - arrowLen * Math.cos(angle - arrowSpread),
+      end.y - arrowLen * Math.sin(angle - arrowSpread)
     );
     ctx.lineTo(
-      p2.x - arrowLen * Math.cos(angle + arrowSpread),
-      p2.y - arrowLen * Math.sin(angle + arrowSpread)
+      end.x - arrowLen * Math.cos(angle + arrowSpread),
+      end.y - arrowLen * Math.sin(angle + arrowSpread)
     );
     ctx.closePath();
-    ctx.fillStyle = link.dashed ? '#86868b' : '#1d1d1f';
+    ctx.fillStyle = link.dashed ? '#515154' : '#1d1d1f';
     ctx.fill();
     ctx.restore();
   }

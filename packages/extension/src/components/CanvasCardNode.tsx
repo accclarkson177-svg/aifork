@@ -2,15 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
-  ChevronDown,
-  ChevronUp,
   GitBranchPlus,
   Loader2,
   LocateFixed,
   Pencil,
   Trash2
 } from 'lucide-react';
-import type { AnchorSide, CanvasCard, CardColor } from '../core/canvas-store';
+import {
+  CARD_DEFAULT_W,
+  type AnchorSide,
+  type CanvasCard,
+  type CardColor
+} from '../core/canvas-store';
+import { stripLeadingPlatformPrefix } from '../core/rich-text';
+import { RichTextView, renderInlineRichText } from './RichTextView';
 
 interface WhiteboardCardProps {
   card: CanvasCard;
@@ -28,6 +33,7 @@ interface WhiteboardCardProps {
   onJumpToSource: (card: CanvasCard) => void;
   onForkAsk: (card: CanvasCard, question: string) => void;
   onMoveCard: (id: string, pos: { x: number; y: number }) => void;
+  onDragEndCard: (id: string) => void;
   onStartWireDrag: (cardId: string, side: AnchorSide, e: React.PointerEvent) => void;
 }
 
@@ -87,6 +93,28 @@ const SIDES: Array<{ side: AnchorSide; posStyle: React.CSSProperties }> = [
   }
 ];
 
+function needsRichCollapse(text?: string): boolean {
+  if (!text) return false;
+  if (text.length > 92) return true;
+  const lineCount = text.split('\n').filter((l) => l.trim().length > 0).length;
+  return lineCount >= 4;
+}
+
+/** Crisp macOS / MarginNote rotating disclosure triangle (0deg -> 90deg) */
+const RotatingTriangle: React.FC<{ expanded: boolean; className?: string }> = ({
+  expanded,
+  className = ''
+}) => (
+  <svg
+    viewBox="0 0 10 10"
+    className={`h-2.5 w-2.5 shrink-0 transition-transform duration-200 ease-out ${
+      expanded ? 'rotate-90' : 'rotate-0'
+    } ${className}`}
+  >
+    <path d="M 2.2 1.4 L 8.5 5 L 2.2 8.6 Z" fill="currentColor" />
+  </svg>
+);
+
 export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
   card,
   isActive,
@@ -103,6 +131,7 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
   onJumpToSource,
   onForkAsk,
   onMoveCard,
+  onDragEndCard,
   onStartWireDrag
 }) => {
   const [editTitle, setEditTitle] = useState(card.title);
@@ -116,10 +145,9 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
 
   useEffect(() => {
     if (isEditing) {
-      setEditTitle(card.title);
+      setEditTitle(stripLeadingPlatformPrefix(card.title));
       setEditContent(card.content);
       setEditQuote(card.quote || '');
-      // Focus the note textarea automatically so user can type annotations immediately
       window.setTimeout(() => {
         noteTextareaRef.current?.focus();
       }, 30);
@@ -130,12 +158,19 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
   const isExpanded = Boolean(card.expanded);
   const canJumpToSource = Boolean(card.sourceMessageId || card.quote);
 
-  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Allow right-click (button 2) or middle-click (button 1) to bubble up for camera panning!
-    if (e.button !== 0) return;
+  const displayTitle = stripLeadingPlatformPrefix(card.title);
+  const isCollapsible =
+    card.kind === 'excerpt'
+      ? needsRichCollapse(card.quote) || needsRichCollapse(card.content)
+      : needsRichCollapse(card.content);
 
-    // CRITICAL: Always stop left-click propagation so WhiteboardStage background pan
-    // NEVER steals pointer capture away from card buttons, inputs, or textareas!
+  const toggleExpand = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onUpdate(card.id, { expanded: !isExpanded });
+  };
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
 
     if (isEditing) {
@@ -143,7 +178,7 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
     }
 
     const target = e.target as HTMLElement;
-    if (target.closest('button, input, textarea, [data-no-card-drag="true"]')) {
+    if (target.closest('button, a, input, textarea, [data-no-card-drag="true"]')) {
       return;
     }
 
@@ -157,10 +192,14 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
     const startClientY = e.clientY;
     const startX = card.position.x;
     const startY = card.position.y;
+    let didMove = false;
 
     const onMove = (moveEvt: PointerEvent) => {
       const dx = (moveEvt.clientX - startClientX) / zoom;
       const dy = (moveEvt.clientY - startClientY) / zoom;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        didMove = true;
+      }
       onMoveCard(card.id, {
         x: Math.round(startX + dx),
         y: Math.round(startY + dy)
@@ -177,6 +216,9 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
+      if (didMove) {
+        onDragEndCard(card.id);
+      }
     };
 
     el.addEventListener('pointermove', onMove);
@@ -212,7 +254,7 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
       onDoubleClick={(e) => {
         if (isEditing) return;
         const target = e.target as HTMLElement;
-        if (target.closest('button, input, textarea')) return;
+        if (target.closest('button, a, input, textarea, [data-no-card-drag="true"]')) return;
         e.stopPropagation();
         onStartEdit(card.id);
       }}
@@ -220,13 +262,17 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
         position: 'absolute',
         left: `${card.position.x}px`,
         top: `${card.position.y}px`,
-        width: '288px',
+        width: `${CARD_DEFAULT_W}px`,
         touchAction: isEditing ? 'auto' : 'none'
       }}
-      className={`group rounded-[20px] border bg-white/95 p-3.5 text-left text-[#1d1d1f] shadow-[0_10px_28px_rgba(0,0,0,0.08)] transition-shadow ${
-        isEditing ? 'select-text cursor-default z-30' : 'select-none'
+      className={`group rounded-[20px] border bg-white/95 p-3.5 text-left text-[#1d1d1f] shadow-[0_10px_28px_rgba(0,0,0,0.08)] transition-shadow [overflow-wrap:anywhere] break-words ${
+        isEditing ? 'z-30 cursor-default select-text' : 'select-none'
       } ${
-        dragging ? 'cursor-grabbing z-30 shadow-[0_18px_42px_rgba(0,0,0,0.16)]' : !isEditing ? 'cursor-grab z-10' : ''
+        dragging
+          ? 'z-30 cursor-grabbing shadow-[0_18px_42px_rgba(0,0,0,0.16)]'
+          : !isEditing
+            ? 'z-10 cursor-grab'
+            : ''
       } ${
         isDropTarget
           ? 'border-[#0071e3] ring-4 ring-[#0071e3]/25'
@@ -267,6 +313,19 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
       {/* Header Row */}
       <div className="mb-2 flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5">
+          {isCollapsible && !isEditing && (
+            <button
+              type="button"
+              data-no-card-drag="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={toggleExpand}
+              className="flex h-5 w-5 items-center justify-center rounded-md text-[#515154] transition hover:bg-black/[0.07] hover:text-[#1d1d1f]"
+              title={isExpanded ? '收起全文' : '展开显示全部富文本'}
+            >
+              <RotatingTriangle expanded={isExpanded} />
+            </button>
+          )}
+
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${theme.badgeBg}`}>
             {KIND_LABELS[card.kind]}
           </span>
@@ -327,25 +386,10 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                 ? 'bg-[#1d1d1f] text-white'
                 : 'text-[#6e6e73] hover:bg-black/[0.07] hover:text-[#1d1d1f]'
             }`}
-            title={isEditing ? '保存编辑' : '编辑小标题与批注'}
+            title={isEditing ? '保存编辑' : '编辑小标题与批注（支持 Markdown 与链接）'}
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
-
-          {(card.content.length > 90 || (card.quote && card.quote.length > 90)) && (
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onUpdate(card.id, { expanded: !isExpanded });
-              }}
-              className="rounded-full p-1.5 text-[#6e6e73] transition hover:bg-black/[0.07] hover:text-[#1d1d1f]"
-              title={isExpanded ? '收起内容' : '展开全文'}
-            >
-              {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </button>
-          )}
 
           <button
             type="button"
@@ -362,7 +406,7 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
         </div>
       </div>
 
-      {/* Body: Edit Form vs Display */}
+      {/* Body: Edit Form vs Rich Display */}
       {isEditing ? (
         <div
           data-no-card-drag="true"
@@ -375,7 +419,9 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
         >
           {card.kind === 'excerpt' && (
             <div>
-              <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">摘录原文</label>
+              <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">
+                摘录原文（支持 Markdown 与超链接）
+              </label>
               <textarea
                 rows={2}
                 value={editQuote}
@@ -409,10 +455,12 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
           </div>
 
           <div>
-            <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">批注笔记</label>
+            <label className="mb-0.5 block text-[10px] font-medium text-[#86868b]">
+              批注笔记（支持 **加粗**、列表、代码块与 https:// 链接）
+            </label>
             <textarea
               ref={noteTextareaRef}
-              rows={3}
+              rows={4}
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               onKeyDown={(e) => {
@@ -425,7 +473,7 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                   onStartEdit(null);
                 }
               }}
-              placeholder="输入你自己的思考或归纳…"
+              placeholder="输入思考归纳，支持 Markdown 与链接…"
               className="select-text w-full rounded-xl border border-black/15 bg-[#f5f5f7] px-2.5 py-1.5 text-xs leading-relaxed text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white"
             />
           </div>
@@ -460,27 +508,38 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
           </div>
         </div>
       ) : (
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere] break-words">
           {card.kind === 'excerpt' ? (
             <>
-              {card.title && (
-                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug text-[#1d1d1f]">
-                  {card.title}
+              {displayTitle && (
+                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug text-[#1d1d1f] [overflow-wrap:anywhere] break-words">
+                  {renderInlineRichText(displayTitle, `ttl_${card.id}`)}
                 </div>
               )}
+
               {card.quote && (
                 <div
-                  data-scrollable-card-text={isExpanded ? 'true' : undefined}
-                  className={`border-l-2 border-amber-500/80 pl-2.5 text-[12.5px] leading-relaxed text-[#1d1d1f] ${
-                    isExpanded ? 'max-h-[240px] overflow-y-auto select-text' : 'line-clamp-5'
+                  className={`relative border-l-2 border-amber-500/85 pl-2.5 text-[12px] text-[#1d1d1f] ${
+                    isExpanded ? 'select-text' : 'max-h-[104px] overflow-hidden'
                   }`}
                 >
-                  {card.quote}
+                  <RichTextView markdown={card.quote} />
+                  {!isExpanded && needsRichCollapse(card.quote) && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white/95 to-transparent" />
+                  )}
                 </div>
               )}
+
               {card.content ? (
-                <div className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-[#f5f5f7] px-2.5 py-1.5 text-[11.5px] leading-relaxed text-[#48484a]">
-                  {card.content}
+                <div
+                  className={`relative mt-2 rounded-xl bg-[#f5f5f7] px-2.5 py-1.5 text-[11.5px] text-[#424245] ${
+                    isExpanded ? 'select-text' : 'max-h-[88px] overflow-hidden'
+                  }`}
+                >
+                  <RichTextView markdown={card.content} />
+                  {!isExpanded && needsRichCollapse(card.content) && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#f5f5f7] to-transparent" />
+                  )}
                 </div>
               ) : (
                 <div
@@ -498,14 +557,14 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
           ) : (
             <>
               {card.quote && (
-                <div className="mb-2 line-clamp-2 rounded-xl border-l-2 border-black/20 bg-black/[0.035] px-2.5 py-1 text-[11px] leading-snug text-[#6e6e73]">
-                  “{card.quote}”
+                <div className="mb-2 line-clamp-2 rounded-xl border-l-2 border-black/20 bg-black/[0.035] px-2.5 py-1 text-[11px] leading-snug text-[#515154] [overflow-wrap:anywhere] break-words">
+                  “{renderInlineRichText(card.quote, `qt_${card.id}`)}”
                 </div>
               )}
 
-              {card.title && (
-                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">
-                  {card.title}
+              {displayTitle && (
+                <div className="mb-1.5 text-[12.5px] font-semibold leading-snug tracking-tight text-[#1d1d1f] [overflow-wrap:anywhere] break-words">
+                  {renderInlineRichText(displayTitle, `ttl_${card.id}`)}
                 </div>
               )}
 
@@ -514,30 +573,44 @@ export const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1d1d1f]" />
                   <span>正在同步左侧回答…</span>
                 </div>
+              ) : card.content ? (
+                <div
+                  className={`relative text-[11.5px] text-[#424245] ${
+                    isExpanded ? 'select-text' : 'max-h-[96px] overflow-hidden'
+                  }`}
+                >
+                  <RichTextView markdown={card.content} />
+                  {!isExpanded && needsRichCollapse(card.content) && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white/95 to-transparent" />
+                  )}
+                </div>
               ) : (
-                card.content ? (
-                  <div
-                    data-scrollable-card-text={isExpanded ? 'true' : undefined}
-                    className={`whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-[#6e6e73] ${
-                      isExpanded ? 'max-h-[260px] overflow-y-auto pr-1 select-text' : 'line-clamp-4'
-                    }`}
-                  >
-                    {card.content}
-                  </div>
-                ) : (
-                  <div
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onStartEdit(card.id);
-                    }}
-                    className="cursor-text py-1 text-[11px] text-[#a1a1a6] hover:text-[#6e6e73]"
-                  >
-                    点击编写便签内容…
-                  </div>
-                )
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onStartEdit(card.id);
+                  }}
+                  className="cursor-text py-1 text-[11px] text-[#a1a1a6] hover:text-[#6e6e73]"
+                >
+                  点击编写便签内容…
+                </div>
               )}
             </>
+          )}
+
+          {/* Explicit Rotating Disclosure Triangle Toggle Bar */}
+          {isCollapsible && (
+            <button
+              type="button"
+              data-no-card-drag="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={toggleExpand}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-black/[0.045] px-2.5 py-1 text-[10.5px] font-medium text-[#424245] transition hover:bg-black/[0.08] hover:text-[#1d1d1f]"
+            >
+              <RotatingTriangle expanded={isExpanded} className="text-[#1d1d1f]" />
+              <span>{isExpanded ? '收起全文' : '展开全部富文本'}</span>
+            </button>
           )}
         </div>
       )}

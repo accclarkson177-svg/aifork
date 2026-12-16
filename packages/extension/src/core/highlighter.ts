@@ -1,5 +1,6 @@
 import type { MessageTurn } from '../adapters/types';
 import type { CanvasCard } from './canvas-store';
+import { stripMarkdownToPlain } from './rich-text';
 
 interface ActiveRangeEntry {
   cardId: string;
@@ -67,7 +68,7 @@ export function setHostSplitScreen(active: boolean, widthVw: number): void {
 }
 
 function findTextRangeInElement(root: HTMLElement, targetQuote: string): Range | null {
-  const cleanTarget = targetQuote.replace(/…$/, '').trim();
+  const cleanTarget = stripMarkdownToPlain(targetQuote).replace(/…$/, '').trim();
   if (!cleanTarget) return null;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

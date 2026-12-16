@@ -1,3 +1,4 @@
+import { htmlToRichMarkdown } from '../core/rich-text';
 import type { MessageTurn, SiteAdapter } from './types';
 
 function sleep(ms: number): Promise<void> {
@@ -65,14 +66,14 @@ export const chatgptAdapter: SiteAdapter = {
         let html = '';
         if (role === 'assistant' && mdBlocks.length > 0) {
           text = mdBlocks
-            .map((b) => (b.innerText || b.textContent || '').trim())
+            .map((b) => htmlToRichMarkdown(b))
             .filter(Boolean)
             .join('\n\n');
           html = mdBlocks.map((b) => b.innerHTML).join('\n');
         } else {
           const userTextEl =
             container.querySelector<HTMLElement>('.whitespace-pre-wrap') || container;
-          text = (userTextEl.innerText || userTextEl.textContent || '').trim();
+          text = htmlToRichMarkdown(userTextEl);
           html = userTextEl.innerHTML;
         }
 
@@ -116,7 +117,7 @@ export const chatgptAdapter: SiteAdapter = {
               : 'user';
 
         const id = getOrAssignTurnId(block, idx);
-        const text = (block.innerText || block.textContent || '').trim();
+        const text = htmlToRichMarkdown(block);
 
         return {
           id,
@@ -151,7 +152,7 @@ export const chatgptAdapter: SiteAdapter = {
       return {
         id,
         role: 'assistant',
-        text: (container.innerText || '').trim(),
+        text: htmlToRichMarkdown(container),
         html: container.innerHTML,
         element: container,
         turnContainer: container

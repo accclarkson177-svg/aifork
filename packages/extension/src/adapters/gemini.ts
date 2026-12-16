@@ -1,3 +1,4 @@
+import { htmlToRichMarkdown } from '../core/rich-text';
 import type { MessageTurn, SiteAdapter } from './types';
 
 function sleep(ms: number): Promise<void> {
@@ -30,16 +31,7 @@ function getOrAssignGeminiTurnId(el: HTMLElement, role: 'user' | 'assistant', id
  * action toolbars, and collapsed thought headers.
  */
 function extractCleanGeminiText(root: HTMLElement): string {
-  const noiseSelector =
-    'mat-icon, .mat-icon, .google-symbols, .material-icons, message-actions, .message-actions, model-thoughts, .thoughts-container, button, script, style, [aria-hidden="true"]';
-
-  if (!root.querySelector(noiseSelector)) {
-    return (root.innerText || root.textContent || '').trim();
-  }
-
-  const clone = root.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll(noiseSelector).forEach((n) => n.remove());
-  return (clone.innerText || clone.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+  return htmlToRichMarkdown(root);
 }
 
 export const geminiAdapter: SiteAdapter = {
